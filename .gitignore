@@ -1,9 +1,14 @@
 # docs (kept local)
 docs/
-files/docs/
 
 # secrets and deps
 .env
+.env.*
+!.env.example
 node_modules/
 coverage/
 dist/
+
+# arena runtime state
+.arena/
+worktrees/
