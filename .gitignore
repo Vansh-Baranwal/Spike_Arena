@@ -1,0 +1,9 @@
+# docs (kept local)
+docs/
+files/docs/
+
+# secrets and deps
+.env
+node_modules/
+coverage/
+dist/

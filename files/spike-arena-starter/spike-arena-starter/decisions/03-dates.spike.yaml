@@ -1,0 +1,34 @@
+# Example decision 3 — date formatting
+id: dates
+question: "Which approach should format and parse dates in the reporting module?"
+target:
+  repo: ${TARGET_REPO_URL}
+  base_ref: main
+  interface: src/dates/index.ts
+  contract_tests: tests/dates/contract.test.ts
+contenders:
+  - id: date-fns-lib
+    brief: "Implement the interface using the date-fns library."
+  - id: dayjs-lib
+    brief: "Implement the interface using the dayjs library."
+  - id: native-intl
+    brief: "Implement the interface using only built-in Intl and Date, no dependencies."
+benchmark:
+  scenarios: [format_many, parse_many, timezone_conversion]
+  warmup_runs: 20
+  min_runs: 200
+  max_runs: 2000
+  target_ci_width_pct: 5
+  interleave: true
+criteria:
+  - { metric: p95_latency_ms,       weight: 30, direction: lower }
+  - { metric: bundle_kb,            weight: 25, direction: lower }
+  - { metric: heap_mb,              weight: 10, direction: lower }
+  - { metric: cognitive_complexity, weight: 15, direction: lower }
+  - { metric: sonar_issues,         weight: 20, direction: lower }
+budgets:
+  tirion_max_attempts: 3
+  tirion_max_turns: 30
+  build_timeout_min: 20
+decision_rule:
+  min_score_margin: 8
