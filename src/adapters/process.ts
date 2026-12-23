@@ -1,4 +1,5 @@
 import { spawn, execFile } from 'node:child_process';
+import { join } from 'node:path';
 
 /** Result of running a command to completion. */
 export interface ExecResult {
@@ -38,7 +39,9 @@ export function appendCapped(buffer: string, chunk: string, max = MAX_CAPTURE): 
 /** Kills a process and all of its children. */
 export function killTree(pid: number, platform: NodeJS.Platform = process.platform): void {
   if (platform === 'win32') {
-    execFile('taskkill', ['/PID', String(pid), '/T', '/F'], () => undefined);
+    // absolute path, so a writable directory on PATH cannot substitute another taskkill
+    const taskkill = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe');
+    execFile(taskkill, ['/PID', String(pid), '/T', '/F'], () => undefined);
     return;
   }
   try {

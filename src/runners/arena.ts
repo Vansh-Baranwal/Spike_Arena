@@ -20,12 +20,19 @@ import { runCrew } from './omega/crew.js';
 /** Loads KEY=VALUE lines from a .env file into process.env without overriding existing variables. */
 export function loadEnvFile(path: string, env: NodeJS.ProcessEnv = process.env): void {
   if (!existsSync(path)) return;
-  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const m = /^\s*([A-Za-z_]\w*)\s*=\s*(.*?)\s*$/.exec(line);
-    if (!m?.[1] || line.trimStart().startsWith('#')) continue;
-    const value = (m[2] ?? '').replace(/^(['"])(.*)\1$/, '$2');
-    env[m[1]] ??= value;
+  for (const raw of readFileSync(path, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim();
+    const eq = line.indexOf('=');
+    if (line.startsWith('#') || eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    if (!/^[A-Za-z_]\w*$/.test(key)) continue;
+    env[key] ??= unquote(line.slice(eq + 1).trim());
   }
+}
+
+function unquote(value: string): string {
+  const first = value.at(0);
+  return value.length >= 2 && (first === '"' || first === "'") && value.at(-1) === first ? value.slice(1, -1) : value;
 }
 
 export interface ArenaConfig {
