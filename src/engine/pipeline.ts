@@ -241,6 +241,10 @@ export class DecisionPipeline {
     const who = `decision=${decision.id} contender=${c.id}`;
     const max = decision.budgets.tirion_max_attempts;
     const env = this.deps.sandboxEnv;
+    if (await this.implUnchanged(decision, c)) {
+      entry.checks.changed = { ok: false, output: 'implementation file unchanged' };
+      return this.fail(who, entry, 'BUILD_FAILED', c.attempt, this.noChangeFeedback(decision, c));
+    }
     for (const spec of BUILD_CHECKS.slice(0, 2)) {
       const res = await this.check(entry, spec.name, () => runCheck(this.deps.exec, c.worktree, spec, env));
       if (!res.ok) return this.fail(who, entry, 'BUILD_FAILED', c.attempt, `${spec.name} failed:\n${res.output}`);
@@ -300,8 +304,31 @@ export class DecisionPipeline {
       : { ok: false, output: `You changed files you must not touch: ${res.changed.join(', ')}. Restore them; only change the implementation file and dependencies.` };
   }
 
+  /** The baseline implementation already passes the tests, so an untouched impl file is not an implementation. */
+  private async implUnchanged(decision: Decision, c: ContenderRecord): Promise<boolean> {
+    const implFile = seamOf(decision).implFile;
+    const base = normaliseEol(await this.deps.git.showFile(this.repoDir(decision), decision.target.base_ref, implFile));
+    const now = normaliseEol(await readFile(join(c.worktree, implFile), 'utf8').catch(() => ''));
+    return base === now;
+  }
+
+  private noChangeFeedback(decision: Decision, c: ContenderRecord): string {
+    const contender = decision.contenders.find((x) => x.id === c.id);
+    return `No changes: ${seamOf(decision).implFile} is still the baseline implementation. Replace it with your option (${contender?.brief ?? c.id}).`;
+  }
+
+  /** Push, PR and gate. Any failure here fails this attempt (and can be retried); it never stops the decision. */
   private async gateCheck(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number): Promise<ContenderEvent> {
     const who = `decision=${decision.id} contender=${c.id}`;
+    if (await this.implUnchanged(decision, c)) return this.fail(who, entry, 'GATE_FAILED', c.attempt, this.noChangeFeedback(decision, c));
+    try {
+      return await this.pushAndGate(decision, rec, c, entry, k, who);
+    } catch (err) {
+      return this.fail(who, entry, 'GATE_FAILED', c.attempt, `pull request or SonarQube step failed: ${(err as Error).message.slice(0, 500)}`);
+    }
+  }
+
+  private async pushAndGate(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number, who: string): Promise<ContenderEvent> {
     const { git } = this.deps;
     c.commitSha = await git.commitAll(c.worktree, `arena: ${decision.id}/${c.id} attempt ${c.attempt}`);
     await git.push(c.worktree, c.branch);

@@ -30,6 +30,7 @@ describe('DecisionPipeline', () => {
     const h = await harness({
       agentScript: async (task) => {
         seen.push(await readFile(join(task.worktree, 'holdout/validation.holdout.test.ts'), 'utf8').then(() => true, () => false));
+        await h.git.write(task.worktree, 'src/validation/impl.ts', 'export const v = 9;\n');
         return {};
       },
     });
@@ -69,6 +70,7 @@ describe('DecisionPipeline', () => {
     const h = await harness({
       agentScript: async (task) => {
         await h.git.write(task.worktree, 'tests/validation/contract.test.ts', 'always pass\n');
+        await h.git.write(task.worktree, 'src/validation/impl.ts', 'export const v = 9;\n');
         return {};
       },
     });
@@ -126,12 +128,11 @@ describe('DecisionPipeline', () => {
       }
       return open(path, spec);
     };
-    await expect(h.pipeline.contender(d, rec, 'fast')).rejects.toThrow('gh pr create failed');
-    expect(rec.contenders.fast?.state).toBe('CONTRACT_PASSED');
-    await h.pipeline.contender(d, rec, 'fast'); // the Omega retry
+    await h.pipeline.contender(d, rec, 'fast');
+    // the PR error failed only that attempt; the retry qualified
     expect(rec.contenders.fast?.state).toBe('GATE_PASSED');
-    expect(h.agent.callCount).toBe(1);
-    expect(h.log.lines.some((l) => l.includes('resuming checks from CONTRACT_PASSED'))).toBe(true);
+    expect(rec.contenders.fast?.builds[0]?.failure).toContain('pull request or SonarQube step failed: gh pr create failed');
+    expect(h.agent.callCount).toBe(2);
   });
 
   it('continues the checks when interrupted right after the build', async () => {
@@ -142,6 +143,7 @@ describe('DecisionPipeline', () => {
     const c = rec.contenders.fast;
     if (!c) throw new Error('missing');
     await h.git.createWorktree('', '', '', c.worktree);
+    await h.git.write(c.worktree, 'src/validation/impl.ts', 'export const v = 5;\n');
     c.state = 'BUILT';
     c.attempt = 1;
     c.builds.push({ attempt: 1, exitCode: 0, timedOut: false, durationMs: 1, model: 'm', outcome: 'completed', checks: {} });

@@ -118,7 +118,7 @@ describe('Omega crew', () => {
     boom = false;
     const resumed = await runCrew(ctx);
     expect(resumed.status).toBe('succeeded');
-    expect(resumed.resumedAt).toBeGreaterThan(0);
+    expect(h.log.lines.some((l) => l.includes('previous workflow run failed; running it again'))).toBe(true);
     expect(h.agent.calls.filter((c) => c.worktree.endsWith('fast'))).toHaveLength(1); // fast was not rebuilt
   }, 120_000);
 });

@@ -152,6 +152,12 @@ export async function runCrew(ctx: CrewContext): Promise<{ status: string; resum
   const saved = await readJson<SavedCheckpoint>(ckptPath);
   const input = { input: { decision: ctx.decision.id } };
   const finished = saved?.checkpoint.phase === 'finished';
+  if (saved?.checkpoint.phase === 'failed') {
+    // a failed run is started again; every tool skips the work it already finished
+    await ctx.log.event('omega', `decision=${ctx.decision.id} previous workflow run failed; running it again (finished steps are skipped)`);
+    const res = await runner.run(workflow, input);
+    return { status: String(res.status) };
+  }
   if (saved && !finished) {
     const res = await runner.resume(workflow, input, { checkpoint: saved.checkpoint });
     return { status: String(res.status), resumedAt: saved.checkpoint.superstep };
