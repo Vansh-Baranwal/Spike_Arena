@@ -12,7 +12,8 @@ import {
 import type { AgentWorkflowCheckpoint, AgentWorkflowStreamEvent } from '@future-agi/omega-core';
 import { join } from 'node:path';
 import type { Decision } from '../../core/schema/decision.js';
-import type { DecisionPipeline, RunLog } from '../../engine/pipeline.js';
+import { isTerminalContenderState } from '../../core/state/machine.js';
+import { isQualifiedState, type DecisionPipeline, type RunLog } from '../../engine/pipeline.js';
 import { readJson, writeJsonAtomic } from '../../engine/store/atomic.js';
 import type { DecisionRecord } from '../../engine/store/run-store.js';
 
@@ -72,6 +73,11 @@ export function crewTools(ctx: CrewContext): ReturnType<typeof tool>[] {
       description: 'Judge: verify frozen artifacts, then benchmark qualified contenders with interleaved, adaptive batches.',
       inputSchema: { decision: 'string' },
       execute: guard('judge', async (): Promise<Json> => {
+        // safety net: a contender left mid-way by an earlier process is finished before judging
+        for (const c of decision.contenders) {
+          const state = rec.contenders[c.id]?.state;
+          if (state && !isTerminalContenderState(state) && !isQualifiedState(state)) await pipeline.contender(decision, rec, c.id);
+        }
         await pipeline.contendersDone(rec);
         await pipeline.benchmark(decision, rec);
         return { state: rec.state };
