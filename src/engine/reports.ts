@@ -30,7 +30,8 @@ export async function loadEvidence(reportsDir: string, runId: string): Promise<E
   const dir = join(reportsDir, runId);
   let names: string[] = [];
   try {
-    names = await readdir(dir);
+    // only decision folders; report.md / report.html / adr/ sit next to them
+    names = (await readdir(dir, { withFileTypes: true })).filter((d) => d.isDirectory() && d.name !== 'adr').map((d) => d.name);
   } catch {
     return [];
   }
