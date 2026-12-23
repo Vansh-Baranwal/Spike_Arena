@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import { BenchRunner } from '../adapters/bench/runner.js';
 import { TirionAgent, type ModelRoute } from '../adapters/coding-agent/tirion.js';
 import { GitWorktrees } from '../adapters/git/worktrees.js';
-import { activeChildPids, killTree, realExec, realFetch, sleep, type ExecFn } from '../adapters/process.js';
+import { activeChildPids, killTree, realExec, realFetch, sleep, type ExecFn, type FetchFn } from '../adapters/process.js';
 import { SonarCloudGate } from '../adapters/quality-gate/sonarqube-cloud.js';
 import { createRunLog, toLocalIso } from '../core/log/run-log.js';
 import { parseDecision, type Decision } from '../core/schema/decision.js';
@@ -108,6 +108,7 @@ export interface RunOptions {
   /** Only resume (any mode); fail if there is nothing to resume. */
   resumeOnly?: boolean;
   exec?: ExecFn;
+  fetch?: FetchFn;
 }
 
 /** Kills children (e.g. a Tirion build) left running by a crashed arena process. */
@@ -180,9 +181,9 @@ async function logResume(run: RunRecord, store: RunStore, log: RunLog): Promise<
   await log.event('arena', `RESUMED run=${run.runId} all decisions finished; writing the report`);
 }
 
-function deps(cfg: ArenaConfig, store: RunStore, log: RunLog, quick: boolean, exec: ExecFn): DecisionPipeline {
+function deps(cfg: ArenaConfig, store: RunStore, log: RunLog, quick: boolean, exec: ExecFn, fetchFn: FetchFn): DecisionPipeline {
   const agent = new TirionAgent({ bin: cfg.tirionBin, exec, routes: cfg.routes, env: process.env });
-  const gate = new SonarCloudGate({ ...cfg.sonar, fetch: realFetch, sleep, pollMs: 20_000, timeoutMs: 1_200_000 });
+  const gate = new SonarCloudGate({ ...cfg.sonar, fetch: fetchFn, sleep, pollMs: 20_000, timeoutMs: 1_200_000 });
   const sandbox = scrubbedEnv(process.env);
   return new DecisionPipeline({
     agent,
@@ -201,7 +202,7 @@ function deps(cfg: ArenaConfig, store: RunStore, log: RunLog, quick: boolean, ex
 
 async function processQueue(cfg: ArenaConfig, run: RunRecord, store: RunStore, log: RunLog, opts: RunOptions): Promise<void> {
   const started = Date.parse(run.createdAt);
-  const pipeline = deps(cfg, store, log, run.options.quick, opts.exec ?? realExec);
+  const pipeline = deps(cfg, store, log, run.options.quick, opts.exec ?? realExec, opts.fetch ?? realFetch);
   for (const file of run.decisionFiles) {
     if (opts.maxHours !== undefined && Date.now() - started > opts.maxHours * 3_600_000) {
       await log.event('arena', `STOPPED max-hours=${opts.maxHours} reached; remaining decisions stay queued`);
