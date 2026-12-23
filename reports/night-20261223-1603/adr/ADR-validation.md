@@ -1,4 +1,4 @@
-# ADR-002: Which approach should validate incoming order requests?
+# ADR-003: Which approach should validate incoming order requests?
 
 - Status: Proposed (awaiting human approval)
 - Date: 2026-12-23
