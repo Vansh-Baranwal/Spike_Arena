@@ -1,0 +1,34 @@
+# Example decision 8 - mainstream LRU libraries
+id: cache-lru-libs
+question: "Which LRU library should back product lookups: lru-cache, quick-lru or flru?"
+target:
+  repo: ${TARGET_REPO_URL}
+  base_ref: main
+  interface: src/cache/index.ts
+  contract_tests: tests/cache/contract.test.ts
+contenders:
+  - id: lru-cache-lib
+    brief: "Implement the interface using the lru-cache library."
+  - id: quick-lru-lib
+    brief: "Implement the interface using the quick-lru library."
+  - id: flru-lib
+    brief: "Implement the interface using the flru library."
+benchmark:
+  scenarios: [read_heavy, write_heavy, mixed_eviction_pressure]
+  warmup_runs: 20
+  min_runs: 200
+  max_runs: 1000
+  target_ci_width_pct: 5
+  interleave: true
+criteria:
+  - { metric: p95_latency_ms,       weight: 30, direction: lower }
+  - { metric: throughput_ops_sec,   weight: 25, direction: higher }
+  - { metric: heap_mb,              weight: 15, direction: lower }
+  - { metric: cognitive_complexity, weight: 15, direction: lower }
+  - { metric: sonar_issues,         weight: 15, direction: lower }
+budgets:
+  tirion_max_attempts: 3
+  tirion_max_turns: 30
+  build_timeout_min: 20
+decision_rule:
+  min_score_margin: 8

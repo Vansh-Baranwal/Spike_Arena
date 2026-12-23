@@ -3,6 +3,27 @@ export interface ParsedArgs {
   args: string[];
 }
 
+export interface CommandFlags {
+  positional: string[];
+  quick: boolean;
+  maxHours?: number;
+}
+
+/** Splits `--quick` and `--max-hours N` from positional arguments. */
+export function parseFlags(args: readonly string[]): CommandFlags {
+  const out: CommandFlags = { positional: [], quick: false };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? '';
+    if (a === '--quick') out.quick = true;
+    else if (a === '--max-hours') {
+      const n = Number(args[++i]);
+      if (!Number.isFinite(n) || n <= 0) throw new Error('--max-hours needs a positive number');
+      out.maxHours = n;
+    } else out.positional.push(a);
+  }
+  return out;
+}
+
 /**
  * Parses command line arguments for the arena CLI.
  * @param argv - Command line arguments (without the program name)

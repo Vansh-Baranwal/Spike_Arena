@@ -1,0 +1,34 @@
+# Example decision 9 - popular date libraries
+id: dates-popular-libs
+question: "Which date library should format and parse report dates: dayjs with its timezone plugin, moment-timezone or Temporal (polyfill)?"
+target:
+  repo: ${TARGET_REPO_URL}
+  base_ref: main
+  interface: src/dates/index.ts
+  contract_tests: tests/dates/contract.test.ts
+contenders:
+  - id: dayjs-tz-lib
+    brief: "Implement the interface using dayjs with its utc and timezone plugins."
+  - id: moment-tz-lib
+    brief: "Implement the interface using moment-timezone."
+  - id: temporal-polyfill
+    brief: "Implement the interface using the @js-temporal/polyfill Temporal API."
+benchmark:
+  scenarios: [format_many, parse_many, timezone_conversion]
+  warmup_runs: 20
+  min_runs: 200
+  max_runs: 1000
+  target_ci_width_pct: 5
+  interleave: true
+criteria:
+  - { metric: p95_latency_ms,       weight: 30, direction: lower }
+  - { metric: bundle_kb,            weight: 25, direction: lower }
+  - { metric: heap_mb,              weight: 10, direction: lower }
+  - { metric: cognitive_complexity, weight: 15, direction: lower }
+  - { metric: sonar_issues,         weight: 20, direction: lower }
+budgets:
+  tirion_max_attempts: 3
+  tirion_max_turns: 30
+  build_timeout_min: 20
+decision_rule:
+  min_score_margin: 8

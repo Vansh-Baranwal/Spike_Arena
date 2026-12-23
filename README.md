@@ -1,33 +1,124 @@
 # Spike Arena
 
-Spike Arena settles engineering decisions by experiment, not opinion. A developer describes a decision ("which validation library?"), and overnight a crew of AI agents builds every option in isolated git worktrees, checks each against the same contract tests and the SonarQube quality gate, benchmarks each one fairly, and leaves a morning report plus an evidence-based decision record (ADR). It survives crashes and resumes without redoing finished work.
+**Settle engineering decisions by experiment, not opinion.**
 
-## Setup
+You describe a decision ("which validation library should we use?") in a small YAML file. Overnight, a crew of
+[Omega](https://github.com/future-agi/omega) agents has [Tirion](https://www.tirioncode.com) build **every option**
+in its own git worktree, holds each one to the same contract tests, hidden holdout tests and the **SonarQube quality
+gate on its own pull request**, benchmarks the survivors fairly, and leaves you a morning report and an
+evidence-based decision record (ADR). It survives a crash and resumes without redoing finished work.
 
-- Node.js 22.18+
-- `npm ci`
-- Copy `.env.example` to `.env` and fill in any required secrets
+Built for the [Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) (WeMakeDevs, Sonar, Future AGI).
 
-## Usage
+## What the agents do
+
+Each decision runs as an Omega workflow with explicit handoffs. Omega checkpoints after every step, and every step is
+idempotent on its own, so a step that was running when the process died is re-run without repeating finished work.
+
+| Role | Does | Never does |
+|---|---|---|
+| **Referee** | Freezes the interface, contract tests, holdout tests and benchmark scenarios (SHA-256) before any contender starts | Touch contender code |
+| **Contender** (one per option) | Hands the option to **Tirion** in its own worktree (`tirion --prompt`, headless). Then runs install, typecheck, contract tests, the **hidden** holdout tests, a tamper check, pushes a PR and waits for the **SonarQube gate**. Failures (test output, gate conditions and issues) go back to Tirion for the next attempt, within the budget | Write code itself; see other contenders; see the holdout tests |
+| **Judge** | Refuses to run if referee hashes changed. Benchmarks qualified contenders with interleaved batches (A,B,C then B,C,A...), adaptive stopping on the bootstrap CI, then scores and decides | Crown a winner the evidence does not support |
+| **Historian** | Writes `report.md`, a one-page `report.html` bracket and an ADR per decision **from `evidence.json` only** | Invent numbers |
+
+**Nothing merges until SonarQube passes it, and nothing merges automatically at all.** Winners are proposed as pull
+requests in the target repo for a human to approve.
+
+### Verdicts
+
+- **WINNER**: top score leads by at least `min_score_margin` points **and** the confidence intervals of the
+  heaviest-weighted metric do not overlap.
+- **TOO CLOSE TO CALL**: otherwise. The report lists the trade-offs and what would break the tie.
+- **NO QUALIFIED OPTION**: every contender was disqualified (tests, holdout, tamper, gate). The report says why.
+
+Scores are ratio-to-best (a contender 10% slower than the best scores ~91, not 0), so a small gap stays small.
+A metric that was not measured for every qualified contender is dropped and the weights rescaled, and the report says so.
+
+## Run it
+
+Requirements: Node.js 22.18+, git, GitHub CLI (`gh auth login`), [Tirion](https://www.tirioncode.com) with a model
+that can call tools, a SonarQube Cloud project for the target repo.
 
 ```bash
-# Run a single decision (Day Mode)
-arena run decisions/01-validation.spike.yaml
-
-# Run overnight queue (Night Mode)
-arena night decisions/
-
-# Resume a stopped run
-arena resume <run-id>
-
-# Generate report
-arena report <run-id>
+npm ci
+cp .env.example .env          # fill in SONAR_TOKEN, SONAR_ORGANIZATION, SONAR_PROJECT_KEY_TARGET, TARGET_REPO_URL ...
+npx tsx src/runners/cli/main.ts doctor
 ```
 
-## AI Tools Used
+| Command | What it does |
+|---|---|
+| `arena doctor` | Checks node, git, gh, tirion, SonarQube settings (never prints secrets), the target repo, disk |
+| `arena run decisions/01-validation.spike.yaml --quick` | **Day Mode**: one decision in the foreground, small benchmark budget |
+| `arena night decisions --max-hours 6.5` | **Night Mode**: the durable queue. Starting it again resumes the unfinished run |
+| `arena resume [run-id]` | Resume the latest unfinished run |
+| `arena report <run-id>` | Regenerate report and ADRs from saved evidence |
+| `node scripts/supervise.mjs decisions --max-hours 6.5` | Night Mode under a supervisor that restarts it after a crash and logs every restart |
 
-- **Tirion** (main coding agent, models via NVIDIA NIM: Nemotron 3 Ultra)
-- **Kiro** (assistant for planning, prompting Tirion, review and repo/CI setup)
+(`arena` is `npx tsx src/runners/cli/main.ts` until you `npm run build`.)
+
+Outputs: `runs/<run-id>.log` (append-only, timestamped, secrets redacted), `reports/<run-id>/report.md`,
+`report.html`, `<decision>/evidence.json`, `adr/ADR-<decision>.md`. Checkpoints live in `.arena/state/<run-id>/`.
+
+### The pull-the-plug test
+
+1. `arena night decisions` and wait until a contender is building or benchmarking.
+2. Kill it hard (close the terminal, `taskkill /F`, `kill -9`).
+3. Start the same command again. The log shows `LOCK_TAKEOVER`, `RESUMED run=... decision=... contender=... step=k/N`,
+   leftover Tirion processes from the dead run are killed, a half-built worktree is reset, finished contenders are
+   skipped (`SKIP (already done)`), and benchmarking continues from the next unsaved batch.
+
+Why it holds: every state file is written atomically (temp file, fsync, rename); each step has an idempotency key;
+benchmark samples are appended per batch and are the source of truth for what already ran; a lock file with a
+heartbeat detects a dead process. `tests/engine/pipeline.test.ts` and `tests/runners/arena.test.ts` crash runs at
+different points and assert with call-count fakes that no finished build or batch runs twice.
+
+## Fairness rules
+
+Same interface, same visible and hidden tests, same benchmark scenarios, same prompt skeleton
+(`src/engine/prompt.ts`), same model route and budgets for every contender. Referee artifacts are hashed; a contender
+that edits them fails. Holdout tests are removed from the worktree while Tirion works and restored for judging; their
+failures are reported to Tirion only as counts. Contender code is untrusted: checks and benchmarks run with timeouts
+and with every `*TOKEN*`, `*KEY*`, `*SECRET*` variable removed from the environment.
+
+## Repository layout
+
+```
+src/core/       pure logic: decision schema, artifact freezing, scoring + bootstrap CI, verdict, state machine, report rendering
+src/adapters/   thin, mockable wrappers: Tirion (coding agent), SonarQube Cloud (gate), git/gh worktrees, benchmark runner
+src/engine/     the checkpointed decision pipeline, checks, metrics, atomic store, lock
+src/runners/    Omega crew (workflow) + durable queue + CLI
+scripts/        supervisor; local proxy for NVIDIA NIM models (see below)
+decisions/      six decision files used for the overnight run
+```
+
+The target repo the contenders are built in: [arena-target-sample](https://github.com/Vansh-Baranwal/arena-target-sample)
+(three seams: validation, cache, dates; contract tests, holdout tests, benchmarks; its own SonarQube project).
+
+## Models
+
+Tirion runs on any provider. This project used **Nemotron 3 Ultra on NVIDIA NIM** (free developer tier). Nemotron
+sometimes fills optional tool arguments with placeholder strings such as `"None"`, which Tirion correctly rejects;
+`scripts/nim-proxy.mjs` is a small local OpenAI-compatible proxy that removes those placeholders and retries stalled
+upstream calls. `TIRION_ROUTES` lists fallback models: if a provider refuses a build (quota, credits), the next route
+is used for that and later builds, and the report records which model built what.
+
+## Honest limits
+
+- Benchmarks are micro-benchmarks on one machine; see "What this does not measure" in every report.
+- Per-contender SonarQube checks use PR analysis on the free plan (CI scan + Web API). A gate result can take a few
+  minutes per attempt.
+- Tirion runs contender builds with `--prompt-permission-mode auto-approve-ask` inside its sandbox, with network
+  limited to the npm registry (`--allow-network=registry.npmjs.org`).
+
+## AI tools used
+
+- **Tirion** (Sonar) - coding agent. Wrote the project scaffold, the core logic (decision schema, freezing, scoring,
+  verdict rules, state machine) and the target sample app, and writes **every contender implementation** at runtime.
+  Model: Nemotron 3 Ultra via NVIDIA NIM.
+- **Kiro** (AI assistant) - planning, writing Tirion's prompts, reviewing and testing Tirion's output, repo/CI/SonarQube
+  setup, the NIM proxy, and, because of the deadline, the adapters, engine, Omega runner, CLI, reports and most tests.
+  The git history shows which commits came from which.
 
 ## License
 
