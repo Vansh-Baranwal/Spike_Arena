@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "runId": "night-20261223-1603",
+  "decision": {
+    "id": "dates",
+    "question": "Which approach should format and parse dates in the reporting module?",
+    "targetRepo": "https://github.com/Vansh-Baranwal/arena-target-sample",
+    "baseRef": "main",
+    "seam": "dates",
+    "criteria": [
+      {
+        "metric": "p95_latency_ms",
+        "weight": 30,
+        "direction": "lower"
+      },
+      {
+        "metric": "bundle_kb",
+        "weight": 25,
+        "direction": "lower"
+      },
+      {
+        "metric": "heap_mb",
+        "weight": 10,
+        "direction": "lower"
+      },
+      {
+        "metric": "cognitive_complexity",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "sonar_issues",
+        "weight": 20,
+        "direction": "lower"
+      }
+    ],
+    "minScoreMargin": 8
+  },
+  "referee": {
+    "combinedSha": "63cec5ca4e313c49e0fccb4d1c951645d8e8d24d6f2e80ee23d9666cba79ada4",
+    "visibleFiles": 2,
+    "holdoutFiles": 1
+  },
+  "contenders": [
+    {
+      "id": "date-fns-lib",
+      "brief": "Implement the interface using the date-fns library.",
+      "qualified": false,
+      "branch": "arena/night-20261223-1603/dates/date-fns-lib",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "install": true,
+            "typecheck": true,
+            "contract": true,
+            "holdout": true,
+            "tamper": true
+          },
+          "inputTokens": 258524,
+          "outputTokens": 3637,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.)."
+        },
+        {
+          "attempt": 2,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1203,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 277062,
+          "outputTokens": 3133,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.)."
+        },
+        {
+          "attempt": 3,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 197219,
+          "outputTokens": 3455,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.)."
+        }
+      ],
+      "metrics": {},
+      "ci": {},
+      "perScenario": {},
+      "benchErrors": [],
+      "disqualifiedReason": "failed build after 3 attempt(s): No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.)."
+    },
+    {
+      "id": "dayjs-lib",
+      "brief": "Implement the interface using the dayjs library.",
+      "qualified": false,
+      "branch": "arena/night-20261223-1603/dates/dayjs-lib",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 231107,
+          "outputTokens": 2945,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the dayjs library.)."
+        },
+        {
+          "attempt": 2,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1207,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 218178,
+          "outputTokens": 3246,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the dayjs library.)."
+        },
+        {
+          "attempt": 3,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "install": true,
+            "typecheck": false
+          },
+          "inputTokens": 199071,
+          "outputTokens": 5029,
+          "failure": "typecheck failed:\nsrc/dates/impl.ts(3,17): error TS2307: Cannot find module 'dayjs/plugin/utc' or its corresponding type declarations.\r\nsrc/dates/impl.ts(4,22): error TS2307: Cannot find module 'dayjs/plugin/timezone' or its corresponding type declarations.\r\nsrc/dates/impl.ts(5,31): error TS2307: Cannot find module 'dayjs/plugin/customParseFormat' or its corresponding type declarations.\r\nsrc/dates/impl.ts(6,21): error TS2307: Cannot find module 'dayjs/plugin/isoWeek' or its corresponding type declarations.\r\nsrc/dates/impl.ts(21,33): error TS2339: Property 'tz' does not exist on type 'Dayjs'.\r\nsrc/dates/impl.ts(35,26): error TS2339: Property 'utc' does not exist on type 'typeof dayjs'.\r\nsrc/dates/impl.ts(55,33): error TS2339: Property 'tz' does not exist on type 'Dayjs'."
+        }
+      ],
+      "metrics": {},
+      "ci": {},
+      "perScenario": {},
+      "benchErrors": [],
+      "disqualifiedReason": "failed build after 3 attempt(s): typecheck failed:"
+    },
+    {
+      "id": "native-intl",
+      "brief": "Implement the interface using only built-in Intl and Date, no dependencies.",
+      "qualified": false,
+      "branch": "arena/night-20261223-1603/dates/native-intl",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 214206,
+          "outputTokens": 3457,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using only built-in Intl and Date, no dependencies.)."
+        },
+        {
+          "attempt": 2,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 191933,
+          "outputTokens": 3718,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using only built-in Intl and Date, no dependencies.)."
+        },
+        {
+          "attempt": 3,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationSec": 1203,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 211991,
+          "outputTokens": 3919,
+          "failure": "No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using only built-in Intl and Date, no dependencies.)."
+        }
+      ],
+      "metrics": {},
+      "ci": {},
+      "perScenario": {},
+      "benchErrors": [],
+      "disqualifiedReason": "failed build after 3 attempt(s): No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using only built-in Intl and Date, no dependencies.)."
+    }
+  ],
+  "scoring": {
+    "usedCriteria": [
+      {
+        "metric": "p95_latency_ms",
+        "weight": 30,
+        "direction": "lower"
+      },
+      {
+        "metric": "bundle_kb",
+        "weight": 25,
+        "direction": "lower"
+      },
+      {
+        "metric": "heap_mb",
+        "weight": 10,
+        "direction": "lower"
+      },
+      {
+        "metric": "cognitive_complexity",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "sonar_issues",
+        "weight": 20,
+        "direction": "lower"
+      }
+    ],
+    "droppedCriteria": []
+  },
+  "verdict": {
+    "kind": "NO_QUALIFIED_OPTION",
+    "scores": [],
+    "reasons": [
+      "date-fns-lib: failed build after 3 attempt(s): No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.).",
+      "dayjs-lib: failed build after 3 attempt(s): typecheck failed:",
+      "native-intl: failed build after 3 attempt(s): No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using only built-in Intl and Date, no dependencies.)."
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "os": "win32 10.0.26300",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "cpus": 12,
+    "totalMemGb": 15.7
+  },
+  "startedAt": "2026-12-23T12:39:38.833Z",
+  "finishedAt": "2026-12-23T17:41:40.479Z"
+}
