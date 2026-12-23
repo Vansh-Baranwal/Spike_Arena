@@ -225,24 +225,25 @@ export class DecisionPipeline {
 
   /** Runs the checks in order; returns the state-machine event for the first failure, or the final success. */
   private async verify(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number): Promise<ContenderEvent> {
+    const who = `decision=${decision.id} contender=${c.id}`;
     const max = decision.budgets.tirion_max_attempts;
     const env = this.deps.sandboxEnv;
     for (const spec of BUILD_CHECKS.slice(0, 2)) {
       const res = await this.check(entry, spec.name, () => runCheck(this.deps.exec, c.worktree, spec, env));
-      if (!res.ok) return this.fail(entry, 'BUILD_FAILED', c.attempt, `${spec.name} failed:\n${res.output}`);
+      if (!res.ok) return this.fail(who, entry, 'BUILD_FAILED', c.attempt, `${spec.name} failed:\n${res.output}`);
     }
     await this.move(rec, c, { type: 'BUILD_SUCCESS' }, max);
     const contractSpec = BUILD_CHECKS[2];
     if (contractSpec) {
       const contract = await this.check(entry, 'contract', () => runCheck(this.deps.exec, c.worktree, contractSpec, env));
-      if (!contract.ok) return this.fail(entry, 'CONTRACT_FAILED', c.attempt, `contract tests failed:\n${contract.output}`);
+      if (!contract.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, `contract tests failed:\n${contract.output}`);
     }
     await this.deps.git.restorePaths(c.worktree, decision.target.base_ref, ['holdout']);
     const holdout = await this.check(entry, 'holdout', () => runCheck(this.deps.exec, c.worktree, HOLDOUT_CHECK, env));
-    if (!holdout.ok) return this.fail(entry, 'CONTRACT_FAILED', c.attempt, holdoutFeedback(holdout));
+    if (!holdout.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, holdoutFeedback(holdout));
     const tamper = await this.tamperCheck(rec, c);
     entry.checks.tamper = tamper;
-    if (!tamper.ok) return this.fail(entry, 'CONTRACT_FAILED', c.attempt, tamper.output);
+    if (!tamper.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, tamper.output);
     await this.move(rec, c, { type: 'CONTRACT_PASSED' }, max);
     return this.gateCheck(decision, rec, c, entry, k);
   }
@@ -253,8 +254,15 @@ export class DecisionPipeline {
     return res;
   }
 
-  private fail(entry: BuildEntry, type: 'BUILD_FAILED' | 'CONTRACT_FAILED' | 'GATE_FAILED', attempt: number, failure: string): ContenderEvent {
+  private fail(who: string, entry: BuildEntry, type: 'BUILD_FAILED' | 'CONTRACT_FAILED' | 'GATE_FAILED', attempt: number, failure: string): ContenderEvent {
     entry.failure = failure;
+    const summary = failure
+      .split('\n')
+      .filter((l) => /Tests\s+\d|error TS|condition |failed|changed files/i.test(l))
+      .slice(0, 3)
+      .map((l) => l.trim())
+      .join(' | ');
+    void this.deps.log.event('contender', `${who} attempt=${attempt} ${type} ${summary || firstLine(failure)}`.slice(0, 400));
     return { type, attempt, error: firstLine(failure) };
   }
 
@@ -272,6 +280,7 @@ export class DecisionPipeline {
   }
 
   private async gateCheck(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number): Promise<ContenderEvent> {
+    const who = `decision=${decision.id} contender=${c.id}`;
     const { git } = this.deps;
     c.commitSha = await git.commitAll(c.worktree, `arena: ${decision.id}/${c.id} attempt ${c.attempt}`);
     await git.push(c.worktree, c.branch);
@@ -289,7 +298,7 @@ export class DecisionPipeline {
       'sonar',
       `decision=${decision.id} contender=${c.id} ${this.step(decision, k)} pr=#${c.pr} gate=${gate.status} issues=${gate.issues.length}`,
     );
-    if (!gate.passed) return this.fail(entry, 'GATE_FAILED', c.attempt, gateFeedback(gate));
+    if (!gate.passed) return this.fail(who, entry, 'GATE_FAILED', c.attempt, gateFeedback(gate));
     return { type: 'GATE_PASSED' };
   }
 
