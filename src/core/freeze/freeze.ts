@@ -93,6 +93,6 @@ export function verifyFrozen(frozen: FrozenArtifacts, files: { path: string; con
   
   return {
     ok: changed.length === 0,
-    changed: changed.sort(),
+    changed: changed.sort((a, b) => a.localeCompare(b)),
   };
 }
