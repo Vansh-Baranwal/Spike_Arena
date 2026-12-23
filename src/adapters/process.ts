@@ -62,7 +62,9 @@ export function killTree(pid: number, platform: NodeJS.Platform = process.platfo
 export const realExec: ExecFn = (cmd, args, opts) =>
   new Promise((resolve) => {
     const started = Date.now();
-    const useShell = process.platform === 'win32';
+    // Only npm/npx are .cmd shims on Windows and need cmd.exe. Real programs (git, gh, tirion, node) are
+    // spawned directly so Node quotes their arguments correctly (cmd.exe quoting breaks text with quotes).
+    const useShell = needsShell(cmd);
     const child = spawn(useShell ? quoteForCmd(cmd) : cmd, useShell ? args.map(quoteForCmd) : [...args], {
       cwd: opts.cwd,
       env: opts.env ?? process.env,
@@ -96,6 +98,11 @@ export const realExec: ExecFn = (cmd, args, opts) =>
     });
     child.on('close', (code) => finish(code ?? (timedOut ? 143 : 1)));
   });
+
+/** True for commands that only exist as .cmd shims on Windows (they cannot be spawned without a shell). */
+export function needsShell(cmd: string, platform: NodeJS.Platform = process.platform): boolean {
+  return platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(cmd);
+}
 
 /** Quotes one argument for cmd.exe. */
 export function quoteForCmd(arg: string): string {

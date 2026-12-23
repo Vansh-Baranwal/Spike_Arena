@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BenchError, BenchRunner, FakeBench, parseBenchOutput } from '../../src/adapters/bench/runner.js';
 import { GitError, GitWorktrees } from '../../src/adapters/git/worktrees.js';
-import { activeChildPids, appendCapped, quoteForCmd, realExec } from '../../src/adapters/process.js';
+import { activeChildPids, appendCapped, needsShell, quoteForCmd, realExec } from '../../src/adapters/process.js';
 import { fakeExec } from '../fixtures/fakes.js';
 
 describe('GitWorktrees', () => {
@@ -118,6 +118,19 @@ describe('process', () => {
     expect(quoteForCmd('say "hi"')).toBe('"say ""hi"""');
     expect(quoteForCmd('line one\n\nline two')).toBe('"line one  line two"');
     expect(quoteForCmd('a\r\nb')).toBe('"a b"');
+  });
+
+  it('uses a shell only for npm/npx on Windows', () => {
+    expect(needsShell('npx', 'win32')).toBe(true);
+    expect(needsShell('npm.cmd', 'win32')).toBe(true);
+    expect(needsShell('gh', 'win32')).toBe(false);
+    expect(needsShell('npx', 'linux')).toBe(false);
+  });
+
+  it('passes arguments with quotes and newlines through unchanged to real programs', async () => {
+    const text = 'Spike Arena contender for "Which approach?"\n\nBuilt by Tirion.';
+    const res = await realExec('node', ['-e', 'process.stdout.write(process.argv[1])', text], { cwd: process.cwd() });
+    expect(res.stdout).toBe(text);
   });
 
   it('runs a real child, captures output and exit code, and enforces timeouts', async () => {
