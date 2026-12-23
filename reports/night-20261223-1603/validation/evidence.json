@@ -1,0 +1,324 @@
+{
+  "schema": 1,
+  "runId": "night-20261223-1603",
+  "decision": {
+    "id": "validation",
+    "question": "Which approach should validate incoming order requests?",
+    "targetRepo": "https://github.com/Vansh-Baranwal/arena-target-sample",
+    "baseRef": "main",
+    "seam": "validation",
+    "criteria": [
+      {
+        "metric": "p95_latency_ms",
+        "weight": 35,
+        "direction": "lower"
+      },
+      {
+        "metric": "heap_mb",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "bundle_kb",
+        "weight": 20,
+        "direction": "lower"
+      },
+      {
+        "metric": "cognitive_complexity",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "sonar_issues",
+        "weight": 15,
+        "direction": "lower"
+      }
+    ],
+    "minScoreMargin": 8
+  },
+  "referee": {
+    "combinedSha": "fdd0b6355066c8e23daa1ce9649b3707148c9936f9aab4dd17123b7b12474cc5",
+    "visibleFiles": 2,
+    "holdoutFiles": 1
+  },
+  "contenders": [
+    {
+      "id": "zod",
+      "brief": "Implement the interface using the zod library.",
+      "qualified": true,
+      "branch": "arena/night-20261223-1603/validation/zod",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationSec": 794,
+          "checks": {
+            "install": true,
+            "typecheck": true,
+            "contract": true,
+            "holdout": true,
+            "tamper": true,
+            "gate": true
+          },
+          "inputTokens": 847148,
+          "outputTokens": 46182
+        }
+      ],
+      "metrics": {
+        "p95_latency_ms": 0.13321166666666429,
+        "throughput_ops_sec": 40732.73903695059,
+        "heap_mb": 8.26,
+        "bundle_kb": 56.81,
+        "cognitive_complexity": 20,
+        "sonar_issues": 0
+      },
+      "ci": {
+        "p95_latency_ms": {
+          "low": 0.12670604166666655,
+          "high": 0.14339999999999853
+        }
+      },
+      "perScenario": {
+        "valid_small": {
+          "runs": 2000,
+          "p95Ms": 0.023504999999998683,
+          "meanMs": 0.010153550000000273,
+          "ci": {
+            "low": 0.02119774999999349,
+            "high": 0.02550500000000752
+          }
+        },
+        "valid_large": {
+          "runs": 2000,
+          "p95Ms": 0.2557100000000041,
+          "meanMs": 0.10881735000000031,
+          "ci": {
+            "low": 0.24559537499999656,
+            "high": 0.2667949999999862
+          }
+        },
+        "invalid_many_errors": {
+          "runs": 2000,
+          "p95Ms": 0.12041999999999006,
+          "meanMs": 0.06886680000000023,
+          "ci": {
+            "low": 0.1133250000000096,
+            "high": 0.1379000000000019
+          }
+        }
+      },
+      "benchErrors": [],
+      "pullRequest": "3",
+      "commitSha": "3f6dd1f8a597ab9bb36e30ab0918e86405550cf3",
+      "gate": {
+        "status": "OK",
+        "issues": 0,
+        "conditions": [
+          {
+            "metric": "new_reliability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_security_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_maintainability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_coverage",
+            "status": "OK",
+            "actual": "100.0"
+          },
+          {
+            "metric": "new_duplicated_lines_density",
+            "status": "OK",
+            "actual": "0.0"
+          },
+          {
+            "metric": "new_security_hotspots_reviewed",
+            "status": "OK",
+            "actual": "100.0"
+          }
+        ],
+        "link": "https://sonarcloud.io/summary/new_code?id=Vansh-Baranwal_arena-target-sample&pullRequest=3"
+      }
+    },
+    {
+      "id": "valibot",
+      "brief": "Implement the interface using the valibot library.",
+      "qualified": false,
+      "branch": "arena/night-20261223-1603/validation/valibot",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "install": false
+          },
+          "inputTokens": 1357523,
+          "outputTokens": 47936,
+          "failure": "install failed:\nnpm error code ETARGET\nnpm error notarget No matching version found for valibot@1.0.0-beta.21.\nnpm error notarget In most cases you or one of your dependencies are requesting a package version that doesn't exist.\nnpm error A complete log of this run can be found in: C:\\Users\\vansh\\AppData\\Local\\npm-cache\\_logs\\2026-12-23T11_08_11_214Z-debug-0.log"
+        },
+        {
+          "attempt": 2,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1204,
+          "checks": {
+            "install": true,
+            "typecheck": false
+          },
+          "inputTokens": 2028647,
+          "outputTokens": 20393,
+          "failure": "typecheck failed:\nsrc/validation/impl.ts(24,6): error TS2353: Object literal may only specify known properties, and 'strict' does not exist in type '(issue: ObjectIssue) => string'.\r\nsrc/validation/impl.ts(54,6): error TS2353: Object literal may only specify known properties, and 'strict' does not exist in type '(issue: ObjectIssue) => string'."
+        },
+        {
+          "attempt": 3,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationSec": 837,
+          "checks": {
+            "install": true,
+            "typecheck": true,
+            "contract": false
+          },
+          "inputTokens": 759423,
+          "outputTokens": 42705,
+          "failure": "contract tests failed:\n|       expect(result.errors.some((e) => e.path === 'currency')).toBe(tr…\n       |                                                                ^\n    148|     }\n    149|   });\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯\n\n FAIL  tests/validation/contract.test.ts > validation contract > rejects note too long (501 chars)\nAssertionError: expected false to be true // Object.is equality\n\n- Expected\n+ Received\n\n- true\n+ false\n\n ❯ tests/validation/contract.test.ts:162:89\n    160|     expect(result.ok).toBe(false);\n    161|     if (!result.ok) {\n    162|       expect(result.errors.some((e) => e.path === 'note' && e.message.…\n       |                                                                                         ^\n    163|     }\n    164|   });\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯\n\n FAIL  tests/validation/contract.test.ts > validation contract > rejects empty items array\nAssertionError: expected false to be true // Object.is equality\n\n- Expected\n+ Received\n\n- true\n+ false\n\n ❯ tests/validation/contract.test.ts:171:61\n    169|     expect(result.ok).toBe(false);\n    170|     if (!result.ok) {\n    171|       expect(result.errors.some((e) => e.path === 'items')).toBe(true);\n       |                                                             ^\n    172|     }\n    173|   });\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯\n\n FAIL  tests/validation/contract.test.ts > validation contract > rejects invalid sku format\nAssertionError: expected false to be true // Object.is equality\n\n- Expected\n+ Re"
+        }
+      ],
+      "metrics": {},
+      "ci": {},
+      "perScenario": {},
+      "benchErrors": [],
+      "disqualifiedReason": "failed contract after 3 attempt(s): contract tests failed:"
+    },
+    {
+      "id": "handrolled",
+      "brief": "Implement the interface with no runtime dependencies.",
+      "qualified": false,
+      "branch": "arena/night-20261223-1603/validation/handrolled",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationSec": 105,
+          "checks": {
+            "install": true,
+            "typecheck": true,
+            "contract": true,
+            "holdout": true,
+            "tamper": true
+          },
+          "inputTokens": 199986,
+          "outputTokens": 2685,
+          "failure": "No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.)."
+        },
+        {
+          "attempt": 2,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationSec": 1159,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 183108,
+          "outputTokens": 2491,
+          "failure": "No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.)."
+        },
+        {
+          "attempt": 3,
+          "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+          "exitCode": 143,
+          "timedOut": true,
+          "durationSec": 1203,
+          "checks": {
+            "changed": false
+          },
+          "inputTokens": 166332,
+          "outputTokens": 2959,
+          "failure": "No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.)."
+        }
+      ],
+      "metrics": {},
+      "ci": {},
+      "perScenario": {},
+      "benchErrors": [],
+      "disqualifiedReason": "failed build after 3 attempt(s): No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.)."
+    }
+  ],
+  "scoring": {
+    "usedCriteria": [
+      {
+        "metric": "p95_latency_ms",
+        "weight": 35,
+        "direction": "lower"
+      },
+      {
+        "metric": "heap_mb",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "bundle_kb",
+        "weight": 20,
+        "direction": "lower"
+      },
+      {
+        "metric": "cognitive_complexity",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "sonar_issues",
+        "weight": 15,
+        "direction": "lower"
+      }
+    ],
+    "droppedCriteria": []
+  },
+  "verdict": {
+    "kind": "WINNER",
+    "winner": "zod",
+    "scores": [
+      {
+        "id": "zod",
+        "total": 100,
+        "perMetric": {
+          "p95_latency_ms": 100,
+          "heap_mb": 100,
+          "bundle_kb": 100,
+          "cognitive_complexity": 100,
+          "sonar_issues": 100
+        }
+      }
+    ],
+    "reasons": [
+      "only qualified option"
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "os": "win32 10.0.26300",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "cpus": 12,
+    "totalMemGb": 15.7
+  },
+  "startedAt": "2026-12-23T10:33:22.389Z",
+  "finishedAt": "2026-12-23T14:19:27.425Z"
+}

@@ -1,0 +1,5 @@
+2026-12-23T15:33:49+05:30 arena     RUN_START run=night-20261223-1533 mode=night decisions=9
+2026-12-23T15:33:49+05:30 arena     DECISION_START decision=validation contenders=3 steps=7
+2026-12-23T15:33:49+05:30 omega     decision=validation checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T15:33:52+05:30 referee   decision=validation step=1/7 frozen sha=fdd0b6355066 (2 visible, 1 holdout, 2 bench files)
+2026-12-23T15:33:52+05:30 omega     decision=validation checkpoint after_superstep superstep=1 next=[contender_zod]
