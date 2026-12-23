@@ -111,6 +111,15 @@ is used for that and later builds, and the report records which model built what
 - Tirion runs contender builds with `--prompt-permission-mode auto-approve-ask` inside its sandbox, with network
   limited to the npm registry (`--allow-network=registry.npmjs.org`).
 
+## The unattended run (`runs/night-20261223-1603.log`)
+
+Started 2026-12-23 16:03 IST under `scripts/supervise.mjs` with nine decisions. **One human intervention, disclosed here:**
+at 19:09 we found that contenders whose Tirion build timed out without changing `impl.ts` still passed the tests
+(the target's baseline implementation passes them), then failed at `gh pr create` ("no commits"), and that failure
+ended the whole decision. We committed a fix (`3148bed`) and restarted **only the arena process**; the supervisor
+logged `PROCESS_STOPPED` / `SUPERVISOR_RESTART 1` and the run resumed on the same run id (`RESUMED ... restart=1`),
+skipping finished work. Nothing else was touched and the log was not edited.
+
 ## AI tools used
 
 - **Tirion** (Sonar) - coding agent. Wrote the project scaffold, the core logic (decision schema, freezing, scoring,
