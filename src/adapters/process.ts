@@ -100,8 +100,10 @@ export const realExec: ExecFn = (cmd, args, opts) =>
 /** Quotes one argument for cmd.exe. */
 export function quoteForCmd(arg: string): string {
   if (arg === '') return '""';
-  if (!/[\s"&|<>^%()]/.test(arg)) return arg;
-  return `"${arg.replace(/"/g, '""')}"`;
+  // cmd.exe ends a command at a newline, so multi-line text (e.g. a PR body) is folded to one line
+  const flat = arg.replace(/\r?\n/g, ' ');
+  if (!/[\s"&|<>^%()]/.test(flat)) return flat;
+  return `"${flat.replace(/"/g, '""')}"`;
 }
 
 /** Minimal fetch signature the adapters depend on (a subset of the global fetch). */

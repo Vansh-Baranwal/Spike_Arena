@@ -112,6 +112,44 @@ describe('DecisionPipeline', () => {
     expect(again.log.lines.filter((l) => l.includes('SKIP (already done)')).length).toBeGreaterThanOrEqual(3);
   });
 
+  it('continues from the gate when the PR step failed after the tests passed (no rebuild)', async () => {
+    const h = await harness();
+    const d = decision({ contenders: [{ id: 'fast', brief: 'b' }] });
+    const rec = await h.pipeline.record(d, 'd.yaml');
+    await h.pipeline.referee(d, rec);
+    const open = h.git.openPullRequest.bind(h.git);
+    let failOnce = true;
+    h.git.openPullRequest = async (path, spec) => {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('gh pr create failed');
+      }
+      return open(path, spec);
+    };
+    await expect(h.pipeline.contender(d, rec, 'fast')).rejects.toThrow('gh pr create failed');
+    expect(rec.contenders.fast?.state).toBe('CONTRACT_PASSED');
+    await h.pipeline.contender(d, rec, 'fast'); // the Omega retry
+    expect(rec.contenders.fast?.state).toBe('GATE_PASSED');
+    expect(h.agent.callCount).toBe(1);
+    expect(h.log.lines.some((l) => l.includes('resuming checks from CONTRACT_PASSED'))).toBe(true);
+  });
+
+  it('continues the checks when interrupted right after the build', async () => {
+    const h = await harness();
+    const d = decision({ contenders: [{ id: 'fast', brief: 'b' }] });
+    const rec = await h.pipeline.record(d, 'd.yaml');
+    await h.pipeline.referee(d, rec);
+    const c = rec.contenders.fast;
+    if (!c) throw new Error('missing');
+    await h.git.createWorktree('', '', '', c.worktree);
+    c.state = 'BUILT';
+    c.attempt = 1;
+    c.builds.push({ attempt: 1, exitCode: 0, timedOut: false, durationMs: 1, model: 'm', outcome: 'completed', checks: {} });
+    await h.pipeline.contender(d, rec, 'fast');
+    expect(c.state).toBe('GATE_PASSED');
+    expect(h.agent.callCount).toBe(0);
+  });
+
   it('resets a worktree left dirty by an interrupted build and redoes that attempt', async () => {
     const h = await harness();
     const d = decision({ contenders: [{ id: 'fast', brief: 'b' }] });

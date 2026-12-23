@@ -116,6 +116,8 @@ describe('process', () => {
     expect(quoteForCmd('')).toBe('""');
     expect(quoteForCmd('has space')).toBe('"has space"');
     expect(quoteForCmd('say "hi"')).toBe('"say ""hi"""');
+    expect(quoteForCmd('line one\n\nline two')).toBe('"line one  line two"');
+    expect(quoteForCmd('a\r\nb')).toBe('"a b"');
   });
 
   it('runs a real child, captures output and exit code, and enforces timeouts', async () => {

@@ -37,51 +37,60 @@ type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 /** The roles as Omega tools. Agents get tools, never shell access or file writes. */
 export function crewTools(ctx: CrewContext): ReturnType<typeof tool>[] {
   const { decision, rec, pipeline } = ctx;
+  // log a failed step before Omega retries it, so the run log says what went wrong
+  const guard = <T>(role: string, fn: (input: unknown) => Promise<T>) => async (input: unknown): Promise<T> => {
+    try {
+      return await fn(input);
+    } catch (err) {
+      await ctx.log.event('omega', `decision=${decision.id} ${role} step failed: ${(err as Error).message.slice(0, 300)} (Omega retries it)`);
+      throw err;
+    }
+  };
   return [
     tool({
       name: 'referee_freeze',
       description: 'Referee: freeze the interface, contract tests, holdout tests and benchmarks (hashes) before any contender starts.',
       inputSchema: { decision: 'string' },
-      execute: async (): Promise<Json> => {
+      execute: guard('referee', async (): Promise<Json> => {
         await pipeline.referee(decision, rec);
         return { frozen: rec.referee?.frozen.combined ?? '', state: rec.state };
-      },
+      }),
     }),
     tool({
       name: 'contender_build',
       description: 'Contender: hand this option to Tirion in its own worktree, then run tests, holdout tests and the SonarQube gate; retry within budget.',
       inputSchema: { decision: 'string', contender: 'string' },
-      execute: async (input): Promise<Json> => {
+      execute: guard('contender', async (input): Promise<Json> => {
         const id = String((input as { contender?: unknown }).contender);
         await pipeline.contender(decision, rec, id);
         const c = rec.contenders[id];
         return { contender: id, state: c?.state ?? 'unknown', attempts: c?.attempt ?? 0, reason: c?.disqualifiedReason ?? null };
-      },
+      }),
     }),
     tool({
       name: 'judge_benchmark',
       description: 'Judge: verify frozen artifacts, then benchmark qualified contenders with interleaved, adaptive batches.',
       inputSchema: { decision: 'string' },
-      execute: async (): Promise<Json> => {
+      execute: guard('judge', async (): Promise<Json> => {
         await pipeline.contendersDone(rec);
         await pipeline.benchmark(decision, rec);
         return { state: rec.state };
-      },
+      }),
     }),
     tool({
       name: 'judge_verdict',
       description: 'Judge: score qualified contenders and decide WINNER, TOO_CLOSE_TO_CALL or NO_QUALIFIED_OPTION. Never forces a winner.',
       inputSchema: { decision: 'string' },
-      execute: async (): Promise<Json> => {
+      execute: guard('judge', async (): Promise<Json> => {
         const e = await pipeline.judge(decision, rec);
         return { verdict: e.verdict.kind, winner: e.verdict.winner ?? null, reasons: e.verdict.reasons };
-      },
+      }),
     }),
     tool({
       name: 'historian_write',
       description: 'Historian: write the ADR and the morning report from evidence.json only.',
       inputSchema: { decision: 'string' },
-      execute: async (): Promise<Json> => ({ report: await ctx.historian() }),
+      execute: guard('historian', async (): Promise<Json> => ({ report: await ctx.historian() })),
     }),
   ];
 }

@@ -58,6 +58,9 @@ export function totalSteps(decision: Decision): number {
 
 const repoName = (url: string): string => url.replace(/\.git$/, '').split(/[/\\]/).filter(Boolean).at(-1) ?? 'target';
 
+/** Contender states a (re)started step continues from. */
+const RESUMABLE = new Set<ContenderRecord['state']>(['QUEUED', 'WORKTREE_READY', 'BUILDING', 'BUILT', 'CONTRACT_PASSED']);
+
 export function isQualifiedState(state: ContenderRecord['state']): boolean {
   return state === 'GATE_PASSED' || state === 'BENCHMARKING' || state === 'DONE';
 }
@@ -147,12 +150,17 @@ export class DecisionPipeline {
     const c = rec.contenders[contenderId];
     if (!c) throw new Error(`unknown contender ${contenderId}`);
     const k = 2 + decision.contenders.findIndex((x) => x.id === contenderId);
-    if (c.state !== 'QUEUED' && c.state !== 'WORKTREE_READY' && c.state !== 'BUILDING') {
-      return this.skip('contender', decision, k, ` contender=${c.id}`);
-    }
+    if (!RESUMABLE.has(c.state)) return this.skip('contender', decision, k, ` contender=${c.id}`);
     const max = decision.budgets.tirion_max_attempts;
     await this.prepareWorktree(decision, rec, c);
-    while (c.state === 'WORKTREE_READY' || c.state === 'BUILDING') {
+    const entry = c.builds.at(-1);
+    if ((c.state === 'BUILT' || c.state === 'CONTRACT_PASSED') && entry) {
+      // interrupted after Tirion finished: continue the checks of this attempt instead of rebuilding
+      await this.deps.log.event('contender', `decision=${decision.id} contender=${c.id} attempt=${c.attempt} resuming checks from ${c.state}`);
+      const event = c.state === 'BUILT' ? await this.afterBuild(decision, rec, c, entry, k) : await this.gateCheck(decision, rec, c, entry, k);
+      await this.settle(decision, rec, c, entry, event);
+    }
+    while (readState(c) === 'WORKTREE_READY' || readState(c) === 'BUILDING') {
       if (c.state === 'WORKTREE_READY') {
         c.attempt += 1;
         await this.move(rec, c, { type: 'BUILD_START', attempt: c.attempt }, max);
@@ -213,10 +221,15 @@ export class DecisionPipeline {
     if (build.inputTokens !== undefined) entry.inputTokens = build.inputTokens;
     if (build.outputTokens !== undefined) entry.outputTokens = build.outputTokens;
     c.builds.push(entry);
+    await this.deps.store.saveDecision(rec);
     const event = await this.verify(decision, rec, c, entry, k);
-    const failed = 'error' in event;
-    await this.move(rec, c, event, max);
-    if (failed && c.state === 'DISQUALIFIED') {
+    await this.settle(decision, rec, c, entry, event);
+  }
+
+  /** Applies the outcome of an attempt: next state, and the disqualification reason when the budget is spent. */
+  private async settle(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, event: ContenderEvent): Promise<void> {
+    await this.move(rec, c, event, decision.budgets.tirion_max_attempts);
+    if ('error' in event && readState(c) === 'DISQUALIFIED') {
       c.disqualifiedReason = `failed ${event.type.replace('_FAILED', '').toLowerCase()} after ${c.attempt} attempt(s): ${firstLine(entry.failure)}`;
       await this.deps.store.saveDecision(rec);
       await this.deps.log.event('contender', `decision=${decision.id} contender=${c.id} DISQUALIFIED ${c.disqualifiedReason}`);
@@ -233,6 +246,14 @@ export class DecisionPipeline {
       if (!res.ok) return this.fail(who, entry, 'BUILD_FAILED', c.attempt, `${spec.name} failed:\n${res.output}`);
     }
     await this.move(rec, c, { type: 'BUILD_SUCCESS' }, max);
+    return this.afterBuild(decision, rec, c, entry, k);
+  }
+
+  /** Contract tests, hidden holdout tests and the tamper check, then the SonarQube gate. */
+  private async afterBuild(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number): Promise<ContenderEvent> {
+    const who = `decision=${decision.id} contender=${c.id}`;
+    const max = decision.budgets.tirion_max_attempts;
+    const env = this.deps.sandboxEnv;
     const contractSpec = BUILD_CHECKS[2];
     if (contractSpec) {
       const contract = await this.check(entry, 'contract', () => runCheck(this.deps.exec, c.worktree, contractSpec, env));
