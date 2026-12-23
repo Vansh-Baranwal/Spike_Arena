@@ -113,12 +113,19 @@ is used for that and later builds, and the report records which model built what
 
 ## The unattended run (`runs/night-20261223-1603.log`)
 
-Started 2026-12-23 16:03 IST under `scripts/supervise.mjs` with nine decisions. **One human intervention, disclosed here:**
-at 19:09 we found that contenders whose Tirion build timed out without changing `impl.ts` still passed the tests
-(the target's baseline implementation passes them), then failed at `gh pr create` ("no commits"), and that failure
-ended the whole decision. We committed a fix (`3148bed`) and restarted **only the arena process**; the supervisor
-logged `PROCESS_STOPPED` / `SUPERVISOR_RESTART 1` and the run resumed on the same run id (`RESUMED ... restart=1`),
-skipping finished work. Nothing else was touched and the log was not edited.
+Started 2026-12-23 16:03 IST under `scripts/supervise.mjs` with nine decisions and `--max-hours 6.2`.
+The log was never edited. **Two interruptions, disclosed here:**
+
+1. **19:09, bug-fix restart.** Contenders whose Tirion build timed out without changing `impl.ts` still passed the
+   tests (the target's baseline implementation passes them), then failed at `gh pr create` ("no commits"), and that
+   failure ended the whole decision. We committed a fix (`3148bed`) and restarted **only the arena process**; the
+   supervisor logged `PROCESS_STOPPED` / `SUPERVISOR_RESTART 1` and the run resumed on the same run id
+   (`RESUMED ... restart=1`), skipping finished work.
+2. **21:28, machine reboot.** The PC had to be restarted. The supervisor went down with it; after the reboot it was
+   started again by hand and the run resumed at 21:31 (`LOCK_TAKEOVER`, `RESUMED ... restart=2`, half-built worktree
+   reset). This is the pull-the-plug behaviour in practice, but it was a human action.
+
+So the log spans 16:03 to past 22:15 (more than 6 hours), but the longest untouched stretch is 16:03 to 19:09.
 
 ## AI tools used
 

@@ -1,0 +1,540 @@
+2026-12-23T16:03:22+05:30 arena     RUN_START run=night-20261223-1603 mode=night decisions=9
+2026-12-23T16:03:22+05:30 arena     DECISION_START decision=validation contenders=3 steps=7
+2026-12-23T16:03:22+05:30 omega     decision=validation checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T16:03:23+05:30 referee   decision=validation step=1/7 frozen sha=fdd0b6355066 (2 visible, 1 holdout, 2 bench files)
+2026-12-23T16:03:23+05:30 omega     decision=validation checkpoint after_superstep superstep=1 next=[contender_zod]
+2026-12-23T16:16:38+05:30 tirion    decision=validation contender=zod step=2/7 attempt=1/3 exit=0 duration=13m14s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T16:18:04+05:30 sonar     decision=validation contender=zod step=2/7 pr=#3 gate=OK issues=0
+2026-12-23T16:18:06+05:30 omega     decision=validation checkpoint after_superstep superstep=2 next=[contender_valibot]
+2026-12-23T16:38:10+05:30 tirion    decision=validation contender=valibot step=3/7 attempt=1/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T16:38:12+05:30 contender decision=validation contender=valibot attempt=1 BUILD_FAILED install failed:
+2026-12-23T16:58:16+05:30 tirion    decision=validation contender=valibot step=3/7 attempt=2/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T16:58:21+05:30 contender decision=validation contender=valibot attempt=2 BUILD_FAILED typecheck failed: | src/validation/impl.ts(24,6): error TS2353: Object literal may only specify known properties, and 'strict' does not exist in type '(issue: ObjectIssue) => string'. | src/validation/impl.ts(54,6): error TS2353: Object literal may only specify known properties, and 'strict' does not exist in type '(issue: ObjectIssue) =
+2026-12-23T17:12:17+05:30 tirion    decision=validation contender=valibot step=3/7 attempt=3/3 exit=1 duration=13m57s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T17:12:25+05:30 contender decision=validation contender=valibot attempt=3 CONTRACT_FAILED contract tests failed:
+2026-12-23T17:12:25+05:30 contender decision=validation contender=valibot DISQUALIFIED failed contract after 3 attempt(s): contract tests failed:
+2026-12-23T17:12:25+05:30 omega     decision=validation checkpoint after_superstep superstep=3 next=[contender_handrolled]
+2026-12-23T17:14:10+05:30 tirion    decision=validation contender=handrolled step=4/7 attempt=1/3 exit=0 duration=1m45s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T17:14:29+05:30 omega     decision=validation contender step failed: gh pr create --head arena/night-20261223-1603/validation/handrolled --base main --title [arena] validation: handrolled --body Spike Arena contender for "Which approach should validate incoming order requests?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automatically. faile (Omega retries it)
+2026-12-23T17:14:59+05:30 contender decision=validation contender=handrolled attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T17:15:04+05:30 omega     decision=validation contender step failed: gh pr create --head arena/night-20261223-1603/validation/handrolled --base main --title [arena] validation: handrolled --body Spike Arena contender for "Which approach should validate incoming order requests?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automatically. faile (Omega retries it)
+2026-12-23T17:15:34+05:30 contender decision=validation contender=handrolled attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T17:15:39+05:30 omega     decision=validation contender step failed: gh pr create --head arena/night-20261223-1603/validation/handrolled --base main --title [arena] validation: handrolled --body Spike Arena contender for "Which approach should validate incoming order requests?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automatically. faile (Omega retries it)
+2026-12-23T17:15:39+05:30 omega     decision=validation checkpoint failed superstep=4 next=[]
+2026-12-23T17:15:39+05:30 arena     DECISION_DONE decision=validation omega=failed
+2026-12-23T17:15:39+05:30 arena     DECISION_START decision=cache contenders=3 steps=7
+2026-12-23T17:15:39+05:30 omega     decision=cache checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T17:15:41+05:30 referee   decision=cache step=1/7 frozen sha=8ae4d924cda8 (2 visible, 1 holdout, 2 bench files)
+2026-12-23T17:15:41+05:30 omega     decision=cache checkpoint after_superstep superstep=1 next=[contender_lru_cache_lib]
+2026-12-23T17:25:10+05:30 tirion    decision=cache contender=lru-cache-lib step=2/7 attempt=1/3 exit=0 duration=9m29s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T17:26:37+05:30 sonar     decision=cache contender=lru-cache-lib step=2/7 pr=#4 gate=OK issues=0
+2026-12-23T17:26:38+05:30 omega     decision=cache checkpoint after_superstep superstep=2 next=[contender_quick_lru_lib]
+2026-12-23T17:46:43+05:30 tirion    decision=cache contender=quick-lru-lib step=3/7 attempt=1/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T17:48:04+05:30 sonar     decision=cache contender=quick-lru-lib step=3/7 pr=#5 gate=OK issues=0
+2026-12-23T17:48:05+05:30 omega     decision=cache checkpoint after_superstep superstep=3 next=[contender_map_handrolled]
+2026-12-23T18:08:10+05:30 tirion    decision=cache contender=map-handrolled step=4/7 attempt=1/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T18:08:28+05:30 omega     decision=cache contender step failed: gh pr create --head arena/night-20261223-1603/cache/map-handrolled --base main --title [arena] cache: map-handrolled --body Spike Arena contender for "Which in-process cache should back product lookups?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automatically. failed (exi (Omega retries it)
+2026-12-23T18:08:58+05:30 contender decision=cache contender=map-handrolled attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T18:09:03+05:30 omega     decision=cache contender step failed: gh pr create --head arena/night-20261223-1603/cache/map-handrolled --base main --title [arena] cache: map-handrolled --body Spike Arena contender for "Which in-process cache should back product lookups?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automatically. failed (exi (Omega retries it)
+2026-12-23T18:09:33+05:30 contender decision=cache contender=map-handrolled attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T18:09:38+05:30 omega     decision=cache contender step failed: gh pr create --head arena/night-20261223-1603/cache/map-handrolled --base main --title [arena] cache: map-handrolled --body Spike Arena contender for "Which in-process cache should back product lookups?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automatically. failed (exi (Omega retries it)
+2026-12-23T18:09:38+05:30 omega     decision=cache checkpoint failed superstep=4 next=[]
+2026-12-23T18:09:38+05:30 arena     DECISION_DONE decision=cache omega=failed
+2026-12-23T18:09:38+05:30 arena     DECISION_START decision=dates contenders=3 steps=7
+2026-12-23T18:09:38+05:30 omega     decision=dates checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T18:09:40+05:30 referee   decision=dates step=1/7 frozen sha=63cec5ca4e31 (2 visible, 1 holdout, 2 bench files)
+2026-12-23T18:09:40+05:30 omega     decision=dates checkpoint after_superstep superstep=1 next=[contender_date_fns_lib]
+2026-12-23T18:29:44+05:30 tirion    decision=dates contender=date-fns-lib step=2/7 attempt=1/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T18:30:04+05:30 omega     decision=dates contender step failed: gh pr create --head arena/night-20261223-1603/dates/date-fns-lib --base main --title [arena] dates: date-fns-lib --body Spike Arena contender for "Which approach should format and parse dates in the reporting module?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automaticall (Omega retries it)
+2026-12-23T18:30:34+05:30 contender decision=dates contender=date-fns-lib attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T18:30:40+05:30 omega     decision=dates contender step failed: gh pr create --head arena/night-20261223-1603/dates/date-fns-lib --base main --title [arena] dates: date-fns-lib --body Spike Arena contender for "Which approach should format and parse dates in the reporting module?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automaticall (Omega retries it)
+2026-12-23T18:31:10+05:30 contender decision=dates contender=date-fns-lib attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T18:31:15+05:30 omega     decision=dates contender step failed: gh pr create --head arena/night-20261223-1603/dates/date-fns-lib --base main --title [arena] dates: date-fns-lib --body Spike Arena contender for "Which approach should format and parse dates in the reporting module?".
+
+Built by Tirion. Proposed for review only; Spike Arena never merges automaticall (Omega retries it)
+2026-12-23T18:31:15+05:30 omega     decision=dates checkpoint failed superstep=2 next=[]
+2026-12-23T18:31:15+05:30 arena     DECISION_DONE decision=dates omega=failed
+2026-12-23T18:31:15+05:30 arena     DECISION_START decision=validation-schema-libs contenders=3 steps=7
+2026-12-23T18:31:15+05:30 omega     decision=validation-schema-libs checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T18:31:17+05:30 referee   decision=validation-schema-libs step=1/7 frozen sha=fdd0b6355066 (2 visible, 1 holdout, 2 bench files)
+2026-12-23T18:31:17+05:30 omega     decision=validation-schema-libs checkpoint after_superstep superstep=1 next=[contender_superstruct]
+2026-12-23T18:51:21+05:30 tirion    decision=validation-schema-libs contender=superstruct step=2/7 attempt=1/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T18:51:41+05:30 omega     decision=validation-schema-libs contender step failed: gh pr create --head arena/night-20261223-1603/validation-schema-libs/superstruct --base main --title [arena] validation-schema-libs: superstruct --body Spike Arena contender for "Which schema library should validate incoming order requests: superstruct, yup or ajv?".
+
+Built by Tirion. Proposed for r (Omega retries it)
+2026-12-23T18:52:11+05:30 contender decision=validation-schema-libs contender=superstruct attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T18:52:16+05:30 omega     decision=validation-schema-libs contender step failed: gh pr create --head arena/night-20261223-1603/validation-schema-libs/superstruct --base main --title [arena] validation-schema-libs: superstruct --body Spike Arena contender for "Which schema library should validate incoming order requests: superstruct, yup or ajv?".
+
+Built by Tirion. Proposed for r (Omega retries it)
+2026-12-23T18:52:46+05:30 contender decision=validation-schema-libs contender=superstruct attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T18:52:51+05:30 omega     decision=validation-schema-libs contender step failed: gh pr create --head arena/night-20261223-1603/validation-schema-libs/superstruct --base main --title [arena] validation-schema-libs: superstruct --body Spike Arena contender for "Which schema library should validate incoming order requests: superstruct, yup or ajv?".
+
+Built by Tirion. Proposed for r (Omega retries it)
+2026-12-23T18:52:51+05:30 omega     decision=validation-schema-libs checkpoint failed superstep=2 next=[]
+2026-12-23T18:52:51+05:30 arena     DECISION_DONE decision=validation-schema-libs omega=failed
+2026-12-23T18:52:51+05:30 arena     DECISION_START decision=cache-eviction contenders=3 steps=7
+2026-12-23T18:52:51+05:30 omega     decision=cache-eviction checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T18:52:52+05:30 referee   decision=cache-eviction step=1/7 frozen sha=8ae4d924cda8 (2 visible, 1 holdout, 2 bench files)
+2026-12-23T18:52:52+05:30 omega     decision=cache-eviction checkpoint after_superstep superstep=1 next=[contender_tiny_lru_lib]
+2026-12-23T19:09:15+05:30 arena     PROCESS_STOPPED (supervisor detected exit code=1)
+2026-12-23T19:09:25+05:30 arena     SUPERVISOR_RESTART 1
+2026-12-23T19:09:34+05:30 arena     LOCK_TAKEOVER stale lock of pid=38300 (process no longer running)
+2026-12-23T19:09:34+05:30 arena     RESUMED run=night-20261223-1603 decision=validation contender=handrolled step=4/7 restart=1
+2026-12-23T19:09:34+05:30 arena     DECISION_START decision=validation contenders=3 steps=7
+2026-12-23T19:09:34+05:30 omega     decision=validation previous workflow run failed; running it again (finished steps are skipped)
+2026-12-23T19:09:34+05:30 omega     decision=validation checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T19:09:34+05:30 referee   decision=validation step=1/7 SKIP (already done)
+2026-12-23T19:09:34+05:30 omega     decision=validation checkpoint after_superstep superstep=1 next=[contender_zod]
+2026-12-23T19:09:34+05:30 contender decision=validation contender=zod step=2/7 SKIP (already done)
+2026-12-23T19:09:34+05:30 omega     decision=validation checkpoint after_superstep superstep=2 next=[contender_valibot]
+2026-12-23T19:09:34+05:30 contender decision=validation contender=valibot step=3/7 SKIP (already done)
+2026-12-23T19:09:34+05:30 omega     decision=validation checkpoint after_superstep superstep=3 next=[contender_handrolled]
+2026-12-23T19:09:34+05:30 contender decision=validation contender=handrolled attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T19:09:34+05:30 contender decision=validation contender=handrolled attempt=1 GATE_FAILED No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.).
+2026-12-23T19:28:54+05:30 tirion    decision=validation contender=handrolled step=4/7 attempt=2/3 exit=0 duration=19m19s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T19:28:54+05:30 contender decision=validation contender=handrolled attempt=2 BUILD_FAILED No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.).
+2026-12-23T19:48:57+05:30 tirion    decision=validation contender=handrolled step=4/7 attempt=3/3 exit=143 duration=20m3s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T19:48:57+05:30 contender decision=validation contender=handrolled attempt=3 BUILD_FAILED No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.).
+2026-12-23T19:48:57+05:30 contender decision=validation contender=handrolled DISQUALIFIED failed build after 3 attempt(s): No changes: src/validation/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface with no runtime dependencies.).
+2026-12-23T19:48:57+05:30 omega     decision=validation checkpoint after_superstep superstep=4 next=[judge_benchmark]
+2026-12-23T19:48:57+05:30 bench     decision=validation contender=zod scenario=valid_small batch=1 runs=50
+2026-12-23T19:48:58+05:30 bench     decision=validation contender=zod scenario=valid_small batch=2 runs=50
+2026-12-23T19:48:58+05:30 bench     decision=validation contender=zod scenario=valid_small batch=3 runs=50
+2026-12-23T19:48:58+05:30 bench     decision=validation contender=zod scenario=valid_small batch=4 runs=50
+2026-12-23T19:48:58+05:30 bench     decision=validation contender=zod scenario=valid_small batch=5 runs=50
+2026-12-23T19:48:58+05:30 bench     decision=validation contender=zod scenario=valid_small batch=6 runs=50
+2026-12-23T19:48:59+05:30 bench     decision=validation contender=zod scenario=valid_small batch=7 runs=50
+2026-12-23T19:48:59+05:30 bench     decision=validation contender=zod scenario=valid_small batch=8 runs=50
+2026-12-23T19:48:59+05:30 bench     decision=validation contender=zod scenario=valid_small batch=9 runs=50
+2026-12-23T19:48:59+05:30 bench     decision=validation contender=zod scenario=valid_small batch=10 runs=50
+2026-12-23T19:48:59+05:30 bench     decision=validation contender=zod scenario=valid_small batch=11 runs=50
+2026-12-23T19:49:00+05:30 bench     decision=validation contender=zod scenario=valid_small batch=12 runs=50
+2026-12-23T19:49:00+05:30 bench     decision=validation contender=zod scenario=valid_small batch=13 runs=50
+2026-12-23T19:49:00+05:30 bench     decision=validation contender=zod scenario=valid_small batch=14 runs=50
+2026-12-23T19:49:00+05:30 bench     decision=validation contender=zod scenario=valid_small batch=15 runs=50
+2026-12-23T19:49:00+05:30 bench     decision=validation contender=zod scenario=valid_small batch=16 runs=50
+2026-12-23T19:49:01+05:30 bench     decision=validation contender=zod scenario=valid_small batch=17 runs=50
+2026-12-23T19:49:01+05:30 bench     decision=validation contender=zod scenario=valid_small batch=18 runs=50
+2026-12-23T19:49:01+05:30 bench     decision=validation contender=zod scenario=valid_small batch=19 runs=50
+2026-12-23T19:49:01+05:30 bench     decision=validation contender=zod scenario=valid_small batch=20 runs=50
+2026-12-23T19:49:02+05:30 bench     decision=validation contender=zod scenario=valid_small batch=21 runs=50
+2026-12-23T19:49:02+05:30 bench     decision=validation contender=zod scenario=valid_small batch=22 runs=50
+2026-12-23T19:49:02+05:30 bench     decision=validation contender=zod scenario=valid_small batch=23 runs=50
+2026-12-23T19:49:02+05:30 bench     decision=validation contender=zod scenario=valid_small batch=24 runs=50
+2026-12-23T19:49:02+05:30 bench     decision=validation contender=zod scenario=valid_small batch=25 runs=50
+2026-12-23T19:49:03+05:30 bench     decision=validation contender=zod scenario=valid_small batch=26 runs=50
+2026-12-23T19:49:03+05:30 bench     decision=validation contender=zod scenario=valid_small batch=27 runs=50
+2026-12-23T19:49:03+05:30 bench     decision=validation contender=zod scenario=valid_small batch=28 runs=50
+2026-12-23T19:49:04+05:30 bench     decision=validation contender=zod scenario=valid_small batch=29 runs=50
+2026-12-23T19:49:04+05:30 bench     decision=validation contender=zod scenario=valid_small batch=30 runs=50
+2026-12-23T19:49:04+05:30 bench     decision=validation contender=zod scenario=valid_small batch=31 runs=50
+2026-12-23T19:49:04+05:30 bench     decision=validation contender=zod scenario=valid_small batch=32 runs=50
+2026-12-23T19:49:05+05:30 bench     decision=validation contender=zod scenario=valid_small batch=33 runs=50
+2026-12-23T19:49:05+05:30 bench     decision=validation contender=zod scenario=valid_small batch=34 runs=50
+2026-12-23T19:49:05+05:30 bench     decision=validation contender=zod scenario=valid_small batch=35 runs=50
+2026-12-23T19:49:05+05:30 bench     decision=validation contender=zod scenario=valid_small batch=36 runs=50
+2026-12-23T19:49:06+05:30 bench     decision=validation contender=zod scenario=valid_small batch=37 runs=50
+2026-12-23T19:49:06+05:30 bench     decision=validation contender=zod scenario=valid_small batch=38 runs=50
+2026-12-23T19:49:06+05:30 bench     decision=validation contender=zod scenario=valid_small batch=39 runs=50
+2026-12-23T19:49:07+05:30 bench     decision=validation contender=zod scenario=valid_small batch=40 runs=50
+2026-12-23T19:49:07+05:30 judge     decision=validation step=5/7 scenario=valid_small benchmarked 1 contender(s)
+2026-12-23T19:49:07+05:30 bench     decision=validation contender=zod scenario=valid_large batch=1 runs=50
+2026-12-23T19:49:07+05:30 bench     decision=validation contender=zod scenario=valid_large batch=2 runs=50
+2026-12-23T19:49:07+05:30 bench     decision=validation contender=zod scenario=valid_large batch=3 runs=50
+2026-12-23T19:49:07+05:30 bench     decision=validation contender=zod scenario=valid_large batch=4 runs=50
+2026-12-23T19:49:08+05:30 bench     decision=validation contender=zod scenario=valid_large batch=5 runs=50
+2026-12-23T19:49:08+05:30 bench     decision=validation contender=zod scenario=valid_large batch=6 runs=50
+2026-12-23T19:49:08+05:30 bench     decision=validation contender=zod scenario=valid_large batch=7 runs=50
+2026-12-23T19:49:08+05:30 bench     decision=validation contender=zod scenario=valid_large batch=8 runs=50
+2026-12-23T19:49:08+05:30 bench     decision=validation contender=zod scenario=valid_large batch=9 runs=50
+2026-12-23T19:49:09+05:30 bench     decision=validation contender=zod scenario=valid_large batch=10 runs=50
+2026-12-23T19:49:09+05:30 bench     decision=validation contender=zod scenario=valid_large batch=11 runs=50
+2026-12-23T19:49:09+05:30 bench     decision=validation contender=zod scenario=valid_large batch=12 runs=50
+2026-12-23T19:49:09+05:30 bench     decision=validation contender=zod scenario=valid_large batch=13 runs=50
+2026-12-23T19:49:10+05:30 bench     decision=validation contender=zod scenario=valid_large batch=14 runs=50
+2026-12-23T19:49:10+05:30 bench     decision=validation contender=zod scenario=valid_large batch=15 runs=50
+2026-12-23T19:49:10+05:30 bench     decision=validation contender=zod scenario=valid_large batch=16 runs=50
+2026-12-23T19:49:10+05:30 bench     decision=validation contender=zod scenario=valid_large batch=17 runs=50
+2026-12-23T19:49:10+05:30 bench     decision=validation contender=zod scenario=valid_large batch=18 runs=50
+2026-12-23T19:49:11+05:30 bench     decision=validation contender=zod scenario=valid_large batch=19 runs=50
+2026-12-23T19:49:11+05:30 bench     decision=validation contender=zod scenario=valid_large batch=20 runs=50
+2026-12-23T19:49:11+05:30 bench     decision=validation contender=zod scenario=valid_large batch=21 runs=50
+2026-12-23T19:49:11+05:30 bench     decision=validation contender=zod scenario=valid_large batch=22 runs=50
+2026-12-23T19:49:12+05:30 bench     decision=validation contender=zod scenario=valid_large batch=23 runs=50
+2026-12-23T19:49:12+05:30 bench     decision=validation contender=zod scenario=valid_large batch=24 runs=50
+2026-12-23T19:49:12+05:30 bench     decision=validation contender=zod scenario=valid_large batch=25 runs=50
+2026-12-23T19:49:13+05:30 bench     decision=validation contender=zod scenario=valid_large batch=26 runs=50
+2026-12-23T19:49:13+05:30 bench     decision=validation contender=zod scenario=valid_large batch=27 runs=50
+2026-12-23T19:49:13+05:30 bench     decision=validation contender=zod scenario=valid_large batch=28 runs=50
+2026-12-23T19:49:13+05:30 bench     decision=validation contender=zod scenario=valid_large batch=29 runs=50
+2026-12-23T19:49:14+05:30 bench     decision=validation contender=zod scenario=valid_large batch=30 runs=50
+2026-12-23T19:49:14+05:30 bench     decision=validation contender=zod scenario=valid_large batch=31 runs=50
+2026-12-23T19:49:14+05:30 bench     decision=validation contender=zod scenario=valid_large batch=32 runs=50
+2026-12-23T19:49:14+05:30 bench     decision=validation contender=zod scenario=valid_large batch=33 runs=50
+2026-12-23T19:49:15+05:30 bench     decision=validation contender=zod scenario=valid_large batch=34 runs=50
+2026-12-23T19:49:15+05:30 bench     decision=validation contender=zod scenario=valid_large batch=35 runs=50
+2026-12-23T19:49:15+05:30 bench     decision=validation contender=zod scenario=valid_large batch=36 runs=50
+2026-12-23T19:49:16+05:30 bench     decision=validation contender=zod scenario=valid_large batch=37 runs=50
+2026-12-23T19:49:16+05:30 bench     decision=validation contender=zod scenario=valid_large batch=38 runs=50
+2026-12-23T19:49:16+05:30 bench     decision=validation contender=zod scenario=valid_large batch=39 runs=50
+2026-12-23T19:49:17+05:30 bench     decision=validation contender=zod scenario=valid_large batch=40 runs=50
+2026-12-23T19:49:17+05:30 judge     decision=validation step=5/7 scenario=valid_large benchmarked 1 contender(s)
+2026-12-23T19:49:17+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=1 runs=50
+2026-12-23T19:49:17+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=2 runs=50
+2026-12-23T19:49:17+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=3 runs=50
+2026-12-23T19:49:18+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=4 runs=50
+2026-12-23T19:49:18+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=5 runs=50
+2026-12-23T19:49:18+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=6 runs=50
+2026-12-23T19:49:18+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=7 runs=50
+2026-12-23T19:49:18+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=8 runs=50
+2026-12-23T19:49:18+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=9 runs=50
+2026-12-23T19:49:19+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=10 runs=50
+2026-12-23T19:49:19+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=11 runs=50
+2026-12-23T19:49:19+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=12 runs=50
+2026-12-23T19:49:19+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=13 runs=50
+2026-12-23T19:49:20+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=14 runs=50
+2026-12-23T19:49:20+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=15 runs=50
+2026-12-23T19:49:20+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=16 runs=50
+2026-12-23T19:49:20+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=17 runs=50
+2026-12-23T19:49:20+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=18 runs=50
+2026-12-23T19:49:21+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=19 runs=50
+2026-12-23T19:49:21+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=20 runs=50
+2026-12-23T19:49:21+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=21 runs=50
+2026-12-23T19:49:21+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=22 runs=50
+2026-12-23T19:49:22+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=23 runs=50
+2026-12-23T19:49:22+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=24 runs=50
+2026-12-23T19:49:22+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=25 runs=50
+2026-12-23T19:49:22+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=26 runs=50
+2026-12-23T19:49:23+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=27 runs=50
+2026-12-23T19:49:23+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=28 runs=50
+2026-12-23T19:49:23+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=29 runs=50
+2026-12-23T19:49:23+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=30 runs=50
+2026-12-23T19:49:24+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=31 runs=50
+2026-12-23T19:49:24+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=32 runs=50
+2026-12-23T19:49:24+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=33 runs=50
+2026-12-23T19:49:25+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=34 runs=50
+2026-12-23T19:49:25+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=35 runs=50
+2026-12-23T19:49:25+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=36 runs=50
+2026-12-23T19:49:25+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=37 runs=50
+2026-12-23T19:49:26+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=38 runs=50
+2026-12-23T19:49:26+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=39 runs=50
+2026-12-23T19:49:26+05:30 bench     decision=validation contender=zod scenario=invalid_many_errors batch=40 runs=50
+2026-12-23T19:49:27+05:30 judge     decision=validation step=5/7 scenario=invalid_many_errors benchmarked 1 contender(s)
+2026-12-23T19:49:27+05:30 omega     decision=validation checkpoint after_superstep superstep=5 next=[judge_verdict]
+2026-12-23T19:49:27+05:30 judge     decision=validation step=6/7 verdict=WINNER winner=zod (only qualified option)
+2026-12-23T19:49:27+05:30 omega     decision=validation checkpoint after_superstep superstep=6 next=[historian]
+2026-12-23T19:49:27+05:30 historian report written D:\Some_stuffs\Night Shift\Spike_Arena\reports\night-20261223-1603\report.md (1 ADR file(s))
+2026-12-23T19:49:27+05:30 omega     decision=validation checkpoint after_superstep superstep=7 next=[final]
+2026-12-23T19:49:27+05:30 omega     decision=validation checkpoint after_superstep superstep=8 next=[]
+2026-12-23T19:49:27+05:30 omega     decision=validation checkpoint finished superstep=8 next=[]
+2026-12-23T19:49:27+05:30 arena     DECISION_DONE decision=validation omega=succeeded
+2026-12-23T19:49:27+05:30 arena     DECISION_START decision=cache contenders=3 steps=7
+2026-12-23T19:49:27+05:30 omega     decision=cache previous workflow run failed; running it again (finished steps are skipped)
+2026-12-23T19:49:27+05:30 omega     decision=cache checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T19:49:27+05:30 referee   decision=cache step=1/7 SKIP (already done)
+2026-12-23T19:49:27+05:30 omega     decision=cache checkpoint after_superstep superstep=1 next=[contender_lru_cache_lib]
+2026-12-23T19:49:27+05:30 contender decision=cache contender=lru-cache-lib step=2/7 SKIP (already done)
+2026-12-23T19:49:27+05:30 omega     decision=cache checkpoint after_superstep superstep=2 next=[contender_quick_lru_lib]
+2026-12-23T19:49:27+05:30 contender decision=cache contender=quick-lru-lib step=3/7 SKIP (already done)
+2026-12-23T19:49:27+05:30 omega     decision=cache checkpoint after_superstep superstep=3 next=[contender_map_handrolled]
+2026-12-23T19:49:27+05:30 contender decision=cache contender=map-handrolled attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T19:49:27+05:30 contender decision=cache contender=map-handrolled attempt=1 GATE_FAILED No changes: src/cache/impl.ts is still the baseline implementation. Replace it with your option (Implement an LRU cache with a Map and no runtime dependencies.).
+2026-12-23T20:09:31+05:30 tirion    decision=cache contender=map-handrolled step=4/7 attempt=2/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T20:09:31+05:30 contender decision=cache contender=map-handrolled attempt=2 BUILD_FAILED No changes: src/cache/impl.ts is still the baseline implementation. Replace it with your option (Implement an LRU cache with a Map and no runtime dependencies.).
+2026-12-23T20:18:20+05:30 tirion    decision=cache contender=map-handrolled step=4/7 attempt=3/3 exit=0 duration=8m49s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T20:18:20+05:30 contender decision=cache contender=map-handrolled attempt=3 BUILD_FAILED No changes: src/cache/impl.ts is still the baseline implementation. Replace it with your option (Implement an LRU cache with a Map and no runtime dependencies.).
+2026-12-23T20:18:20+05:30 contender decision=cache contender=map-handrolled DISQUALIFIED failed build after 3 attempt(s): No changes: src/cache/impl.ts is still the baseline implementation. Replace it with your option (Implement an LRU cache with a Map and no runtime dependencies.).
+2026-12-23T20:18:20+05:30 omega     decision=cache checkpoint after_superstep superstep=4 next=[judge_benchmark]
+2026-12-23T20:18:20+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=1 runs=50
+2026-12-23T20:18:20+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=1 runs=50
+2026-12-23T20:18:21+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=2 runs=50
+2026-12-23T20:18:21+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=2 runs=50
+2026-12-23T20:18:21+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=3 runs=50
+2026-12-23T20:18:21+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=3 runs=50
+2026-12-23T20:18:21+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=4 runs=50
+2026-12-23T20:18:21+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=4 runs=50
+2026-12-23T20:18:22+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=5 runs=50
+2026-12-23T20:18:22+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=5 runs=50
+2026-12-23T20:18:22+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=6 runs=50
+2026-12-23T20:18:22+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=6 runs=50
+2026-12-23T20:18:22+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=7 runs=50
+2026-12-23T20:18:22+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=7 runs=50
+2026-12-23T20:18:23+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=8 runs=50
+2026-12-23T20:18:23+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=8 runs=50
+2026-12-23T20:18:23+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=9 runs=50
+2026-12-23T20:18:23+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=9 runs=50
+2026-12-23T20:18:23+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=10 runs=50
+2026-12-23T20:18:24+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=10 runs=50
+2026-12-23T20:18:24+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=11 runs=50
+2026-12-23T20:18:24+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=11 runs=50
+2026-12-23T20:18:24+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=12 runs=50
+2026-12-23T20:18:24+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=12 runs=50
+2026-12-23T20:18:24+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=13 runs=50
+2026-12-23T20:18:25+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=13 runs=50
+2026-12-23T20:18:25+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=14 runs=50
+2026-12-23T20:18:25+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=14 runs=50
+2026-12-23T20:18:25+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=15 runs=50
+2026-12-23T20:18:25+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=15 runs=50
+2026-12-23T20:18:26+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=16 runs=50
+2026-12-23T20:18:26+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=16 runs=50
+2026-12-23T20:18:26+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=17 runs=50
+2026-12-23T20:18:26+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=17 runs=50
+2026-12-23T20:18:26+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=18 runs=50
+2026-12-23T20:18:27+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=18 runs=50
+2026-12-23T20:18:27+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=19 runs=50
+2026-12-23T20:18:27+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=19 runs=50
+2026-12-23T20:18:27+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=20 runs=50
+2026-12-23T20:18:27+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=20 runs=50
+2026-12-23T20:18:28+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=21 runs=50
+2026-12-23T20:18:28+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=21 runs=50
+2026-12-23T20:18:28+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=22 runs=50
+2026-12-23T20:18:28+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=22 runs=50
+2026-12-23T20:18:29+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=23 runs=50
+2026-12-23T20:18:29+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=23 runs=50
+2026-12-23T20:18:29+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=24 runs=50
+2026-12-23T20:18:29+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=24 runs=50
+2026-12-23T20:18:29+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=25 runs=50
+2026-12-23T20:18:30+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=25 runs=50
+2026-12-23T20:18:30+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=26 runs=50
+2026-12-23T20:18:30+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=26 runs=50
+2026-12-23T20:18:30+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=27 runs=50
+2026-12-23T20:18:30+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=27 runs=50
+2026-12-23T20:18:31+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=28 runs=50
+2026-12-23T20:18:31+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=28 runs=50
+2026-12-23T20:18:31+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=29 runs=50
+2026-12-23T20:18:31+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=29 runs=50
+2026-12-23T20:18:32+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=30 runs=50
+2026-12-23T20:18:32+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=30 runs=50
+2026-12-23T20:18:32+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=31 runs=50
+2026-12-23T20:18:32+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=31 runs=50
+2026-12-23T20:18:32+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=32 runs=50
+2026-12-23T20:18:33+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=32 runs=50
+2026-12-23T20:18:33+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=33 runs=50
+2026-12-23T20:18:33+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=33 runs=50
+2026-12-23T20:18:33+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=34 runs=50
+2026-12-23T20:18:34+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=34 runs=50
+2026-12-23T20:18:34+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=35 runs=50
+2026-12-23T20:18:34+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=35 runs=50
+2026-12-23T20:18:34+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=36 runs=50
+2026-12-23T20:18:34+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=36 runs=50
+2026-12-23T20:18:35+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=37 runs=50
+2026-12-23T20:18:35+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=37 runs=50
+2026-12-23T20:18:35+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=38 runs=50
+2026-12-23T20:18:35+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=38 runs=50
+2026-12-23T20:18:36+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=39 runs=50
+2026-12-23T20:18:36+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=39 runs=50
+2026-12-23T20:18:36+05:30 bench     decision=cache contender=quick-lru-lib scenario=read_heavy batch=40 runs=50
+2026-12-23T20:18:36+05:30 bench     decision=cache contender=lru-cache-lib scenario=read_heavy batch=40 runs=50
+2026-12-23T20:18:36+05:30 judge     decision=cache step=5/7 scenario=read_heavy benchmarked 2 contender(s)
+2026-12-23T20:18:37+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=1 runs=50
+2026-12-23T20:18:37+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=1 runs=50
+2026-12-23T20:18:37+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=2 runs=50
+2026-12-23T20:18:37+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=2 runs=50
+2026-12-23T20:18:38+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=3 runs=50
+2026-12-23T20:18:38+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=3 runs=50
+2026-12-23T20:18:38+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=4 runs=50
+2026-12-23T20:18:38+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=4 runs=50
+2026-12-23T20:18:39+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=5 runs=50
+2026-12-23T20:18:39+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=5 runs=50
+2026-12-23T20:18:39+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=6 runs=50
+2026-12-23T20:18:39+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=6 runs=50
+2026-12-23T20:18:40+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=7 runs=50
+2026-12-23T20:18:40+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=7 runs=50
+2026-12-23T20:18:40+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=8 runs=50
+2026-12-23T20:18:40+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=8 runs=50
+2026-12-23T20:18:41+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=9 runs=50
+2026-12-23T20:18:41+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=9 runs=50
+2026-12-23T20:18:41+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=10 runs=50
+2026-12-23T20:18:42+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=10 runs=50
+2026-12-23T20:18:42+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=11 runs=50
+2026-12-23T20:18:42+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=11 runs=50
+2026-12-23T20:18:42+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=12 runs=50
+2026-12-23T20:18:43+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=12 runs=50
+2026-12-23T20:18:43+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=13 runs=50
+2026-12-23T20:18:43+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=13 runs=50
+2026-12-23T20:18:43+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=14 runs=50
+2026-12-23T20:18:44+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=14 runs=50
+2026-12-23T20:18:44+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=15 runs=50
+2026-12-23T20:18:44+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=15 runs=50
+2026-12-23T20:18:45+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=16 runs=50
+2026-12-23T20:18:45+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=16 runs=50
+2026-12-23T20:18:45+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=17 runs=50
+2026-12-23T20:18:45+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=17 runs=50
+2026-12-23T20:18:46+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=18 runs=50
+2026-12-23T20:18:46+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=18 runs=50
+2026-12-23T20:18:46+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=19 runs=50
+2026-12-23T20:18:47+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=19 runs=50
+2026-12-23T20:18:47+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=20 runs=50
+2026-12-23T20:18:47+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=20 runs=50
+2026-12-23T20:18:47+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=21 runs=50
+2026-12-23T20:18:48+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=21 runs=50
+2026-12-23T20:18:48+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=22 runs=50
+2026-12-23T20:18:48+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=22 runs=50
+2026-12-23T20:18:48+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=23 runs=50
+2026-12-23T20:18:49+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=23 runs=50
+2026-12-23T20:18:49+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=24 runs=50
+2026-12-23T20:18:49+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=24 runs=50
+2026-12-23T20:18:50+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=25 runs=50
+2026-12-23T20:18:50+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=25 runs=50
+2026-12-23T20:18:50+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=26 runs=50
+2026-12-23T20:18:50+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=26 runs=50
+2026-12-23T20:18:51+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=27 runs=50
+2026-12-23T20:18:51+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=27 runs=50
+2026-12-23T20:18:51+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=28 runs=50
+2026-12-23T20:18:52+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=28 runs=50
+2026-12-23T20:18:52+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=29 runs=50
+2026-12-23T20:18:52+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=29 runs=50
+2026-12-23T20:18:53+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=30 runs=50
+2026-12-23T20:18:53+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=30 runs=50
+2026-12-23T20:18:53+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=31 runs=50
+2026-12-23T20:18:53+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=31 runs=50
+2026-12-23T20:18:54+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=32 runs=50
+2026-12-23T20:18:54+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=32 runs=50
+2026-12-23T20:18:54+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=33 runs=50
+2026-12-23T20:18:55+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=33 runs=50
+2026-12-23T20:18:55+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=34 runs=50
+2026-12-23T20:18:55+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=34 runs=50
+2026-12-23T20:18:55+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=35 runs=50
+2026-12-23T20:18:56+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=35 runs=50
+2026-12-23T20:18:56+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=36 runs=50
+2026-12-23T20:18:56+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=36 runs=50
+2026-12-23T20:18:57+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=37 runs=50
+2026-12-23T20:18:57+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=37 runs=50
+2026-12-23T20:18:57+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=38 runs=50
+2026-12-23T20:18:58+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=38 runs=50
+2026-12-23T20:18:58+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=39 runs=50
+2026-12-23T20:18:58+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=39 runs=50
+2026-12-23T20:18:59+05:30 bench     decision=cache contender=quick-lru-lib scenario=write_heavy batch=40 runs=50
+2026-12-23T20:18:59+05:30 bench     decision=cache contender=lru-cache-lib scenario=write_heavy batch=40 runs=50
+2026-12-23T20:18:59+05:30 judge     decision=cache step=5/7 scenario=write_heavy benchmarked 2 contender(s)
+2026-12-23T20:18:59+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=1 runs=50
+2026-12-23T20:18:59+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=1 runs=50
+2026-12-23T20:18:59+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=2 runs=50
+2026-12-23T20:19:00+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=2 runs=50
+2026-12-23T20:19:00+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=3 runs=50
+2026-12-23T20:19:00+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=3 runs=50
+2026-12-23T20:19:00+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=4 runs=50
+2026-12-23T20:19:00+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=4 runs=50
+2026-12-23T20:19:01+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=5 runs=50
+2026-12-23T20:19:01+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=5 runs=50
+2026-12-23T20:19:01+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=6 runs=50
+2026-12-23T20:19:01+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=6 runs=50
+2026-12-23T20:19:01+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=7 runs=50
+2026-12-23T20:19:02+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=7 runs=50
+2026-12-23T20:19:02+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=8 runs=50
+2026-12-23T20:19:02+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=8 runs=50
+2026-12-23T20:19:02+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=9 runs=50
+2026-12-23T20:19:02+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=9 runs=50
+2026-12-23T20:19:03+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=10 runs=50
+2026-12-23T20:19:03+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=10 runs=50
+2026-12-23T20:19:03+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=11 runs=50
+2026-12-23T20:19:03+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=11 runs=50
+2026-12-23T20:19:03+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=12 runs=50
+2026-12-23T20:19:04+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=12 runs=50
+2026-12-23T20:19:04+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=13 runs=50
+2026-12-23T20:19:04+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=13 runs=50
+2026-12-23T20:19:04+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=14 runs=50
+2026-12-23T20:19:04+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=14 runs=50
+2026-12-23T20:19:05+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=15 runs=50
+2026-12-23T20:19:05+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=15 runs=50
+2026-12-23T20:19:05+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=16 runs=50
+2026-12-23T20:19:05+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=16 runs=50
+2026-12-23T20:19:06+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=17 runs=50
+2026-12-23T20:19:06+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=17 runs=50
+2026-12-23T20:19:06+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=18 runs=50
+2026-12-23T20:19:06+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=18 runs=50
+2026-12-23T20:19:06+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=19 runs=50
+2026-12-23T20:19:07+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=19 runs=50
+2026-12-23T20:19:07+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=20 runs=50
+2026-12-23T20:19:07+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=20 runs=50
+2026-12-23T20:19:07+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=21 runs=50
+2026-12-23T20:19:07+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=21 runs=50
+2026-12-23T20:19:08+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=22 runs=50
+2026-12-23T20:19:08+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=22 runs=50
+2026-12-23T20:19:08+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=23 runs=50
+2026-12-23T20:19:08+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=23 runs=50
+2026-12-23T20:19:09+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=24 runs=50
+2026-12-23T20:19:09+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=24 runs=50
+2026-12-23T20:19:09+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=25 runs=50
+2026-12-23T20:19:09+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=25 runs=50
+2026-12-23T20:19:10+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=26 runs=50
+2026-12-23T20:19:10+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=26 runs=50
+2026-12-23T20:19:10+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=27 runs=50
+2026-12-23T20:19:10+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=27 runs=50
+2026-12-23T20:19:10+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=28 runs=50
+2026-12-23T20:19:11+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=28 runs=50
+2026-12-23T20:19:11+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=29 runs=50
+2026-12-23T20:19:11+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=29 runs=50
+2026-12-23T20:19:11+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=30 runs=50
+2026-12-23T20:19:12+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=30 runs=50
+2026-12-23T20:19:12+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=31 runs=50
+2026-12-23T20:19:12+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=31 runs=50
+2026-12-23T20:19:12+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=32 runs=50
+2026-12-23T20:19:12+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=32 runs=50
+2026-12-23T20:19:13+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=33 runs=50
+2026-12-23T20:19:13+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=33 runs=50
+2026-12-23T20:19:13+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=34 runs=50
+2026-12-23T20:19:13+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=34 runs=50
+2026-12-23T20:19:14+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=35 runs=50
+2026-12-23T20:19:14+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=35 runs=50
+2026-12-23T20:19:14+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=36 runs=50
+2026-12-23T20:19:14+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=36 runs=50
+2026-12-23T20:19:15+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=37 runs=50
+2026-12-23T20:19:15+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=37 runs=50
+2026-12-23T20:19:15+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=38 runs=50
+2026-12-23T20:19:15+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=38 runs=50
+2026-12-23T20:19:16+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=39 runs=50
+2026-12-23T20:19:16+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=39 runs=50
+2026-12-23T20:19:16+05:30 bench     decision=cache contender=quick-lru-lib scenario=mixed_eviction_pressure batch=40 runs=50
+2026-12-23T20:19:16+05:30 bench     decision=cache contender=lru-cache-lib scenario=mixed_eviction_pressure batch=40 runs=50
+2026-12-23T20:19:17+05:30 judge     decision=cache step=5/7 scenario=mixed_eviction_pressure benchmarked 2 contender(s)
+2026-12-23T20:19:17+05:30 omega     decision=cache checkpoint after_superstep superstep=5 next=[judge_verdict]
+2026-12-23T20:19:17+05:30 judge     decision=cache step=6/7 verdict=WINNER winner=lru-cache-lib (lru-cache-lib leads by 28.14 points (≥ 8); CIs on heaviest metric (p95_latency_ms) do not overlap)
+2026-12-23T20:19:17+05:30 omega     decision=cache checkpoint after_superstep superstep=6 next=[historian]
+2026-12-23T20:19:17+05:30 historian report written D:\Some_stuffs\Night Shift\Spike_Arena\reports\night-20261223-1603\report.md (2 ADR file(s))
+2026-12-23T20:19:17+05:30 omega     decision=cache checkpoint after_superstep superstep=7 next=[final]
+2026-12-23T20:19:17+05:30 omega     decision=cache checkpoint after_superstep superstep=8 next=[]
+2026-12-23T20:19:17+05:30 omega     decision=cache checkpoint finished superstep=8 next=[]
+2026-12-23T20:19:17+05:30 arena     DECISION_DONE decision=cache omega=succeeded
+2026-12-23T20:19:17+05:30 arena     DECISION_START decision=dates contenders=3 steps=7
+2026-12-23T20:19:17+05:30 omega     decision=dates previous workflow run failed; running it again (finished steps are skipped)
+2026-12-23T20:19:17+05:30 omega     decision=dates checkpoint after_superstep superstep=0 next=[referee]
+2026-12-23T20:19:17+05:30 referee   decision=dates step=1/7 SKIP (already done)
+2026-12-23T20:19:17+05:30 omega     decision=dates checkpoint after_superstep superstep=1 next=[contender_date_fns_lib]
+2026-12-23T20:19:17+05:30 contender decision=dates contender=date-fns-lib attempt=1 resuming checks from CONTRACT_PASSED
+2026-12-23T20:19:17+05:30 contender decision=dates contender=date-fns-lib attempt=1 GATE_FAILED No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.).
+2026-12-23T20:39:21+05:30 tirion    decision=dates contender=date-fns-lib step=2/7 attempt=2/3 exit=143 duration=20m3s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T20:39:21+05:30 contender decision=dates contender=date-fns-lib attempt=2 BUILD_FAILED No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.).
+2026-12-23T20:59:25+05:30 tirion    decision=dates contender=date-fns-lib step=2/7 attempt=3/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T20:59:25+05:30 contender decision=dates contender=date-fns-lib attempt=3 BUILD_FAILED No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.).
+2026-12-23T20:59:25+05:30 contender decision=dates contender=date-fns-lib DISQUALIFIED failed build after 3 attempt(s): No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the date-fns library.).
+2026-12-23T20:59:25+05:30 omega     decision=dates checkpoint after_superstep superstep=2 next=[contender_dayjs_lib]
+2026-12-23T21:19:30+05:30 tirion    decision=dates contender=dayjs-lib step=3/7 attempt=1/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T21:19:30+05:30 contender decision=dates contender=dayjs-lib attempt=1 BUILD_FAILED No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the dayjs library.).
+2026-12-23T21:28:20+05:30 arena     PROCESS_STOPPED (supervisor detected exit code=1073807364)
+2026-12-23T21:31:07+05:30 arena     LOCK_TAKEOVER stale lock of pid=26044 (process no longer running)
+2026-12-23T21:31:07+05:30 arena     RESUMED run=night-20261223-1603 decision=dates contender=dayjs-lib step=3/7 restart=2
+2026-12-23T21:31:07+05:30 arena     DECISION_START decision=dates contenders=3 steps=7
+2026-12-23T21:31:08+05:30 contender decision=dates contender=dayjs-lib attempt=2 worktree reset after interrupted build
+2026-12-23T21:51:15+05:30 tirion    decision=dates contender=dayjs-lib step=3/7 attempt=2/3 exit=143 duration=20m7s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T21:51:15+05:30 contender decision=dates contender=dayjs-lib attempt=2 BUILD_FAILED No changes: src/dates/impl.ts is still the baseline implementation. Replace it with your option (Implement the interface using the dayjs library.).
+2026-12-23T22:11:19+05:30 tirion    decision=dates contender=dayjs-lib step=3/7 attempt=3/3 exit=143 duration=20m4s model=nvidia/nvidia/nemotron-3-ultra-550b-a55b
+2026-12-23T22:11:28+05:30 contender decision=dates contender=dayjs-lib attempt=3 BUILD_FAILED typecheck failed: | src/dates/impl.ts(3,17): error TS2307: Cannot find module 'dayjs/plugin/utc' or its corresponding type declarations. | src/dates/impl.ts(4,22): error TS2307: Cannot find module 'dayjs/plugin/timezone' or its corresponding type declarations.
+2026-12-23T22:11:28+05:30 contender decision=dates contender=dayjs-lib DISQUALIFIED failed build after 3 attempt(s): typecheck failed:
+2026-12-23T22:11:28+05:30 omega     decision=dates checkpoint after_superstep superstep=3 next=[contender_native_intl]
