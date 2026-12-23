@@ -135,6 +135,35 @@ describe('DecisionPipeline', () => {
     expect(h.agent.callCount).toBe(2);
   });
 
+  it('does not accept the baseline as an implementation: an untouched impl file fails the attempt', async () => {
+    const h = await harness({ agentScript: async () => ({ exitCode: 143, timedOut: true }) });
+    const d = decision({ contenders: [{ id: 'fast', brief: 'Use the fast library.' }] });
+    await runAll(h, d);
+    const c = (await h.store.loadDecision('validation'))?.contenders.fast;
+    expect(c?.state).toBe('DISQUALIFIED');
+    expect(c?.builds[0]?.checks.changed?.ok).toBe(false);
+    expect(c?.disqualifiedReason).toContain('No changes: src/validation/impl.ts is still the baseline implementation');
+    expect(h.agent.calls[1]?.prompt).toContain('Replace it with your option (Use the fast library.)');
+    expect(h.git.prs).toHaveLength(0);
+  });
+
+  it('catches an unchanged implementation when resuming at the gate', async () => {
+    const h = await harness();
+    const d = decision({ contenders: [{ id: 'fast', brief: 'b' }] });
+    const rec = await h.pipeline.record(d, 'd.yaml');
+    await h.pipeline.referee(d, rec);
+    const c = rec.contenders.fast;
+    if (!c) throw new Error('missing');
+    await h.git.createWorktree('', '', '', c.worktree);
+    c.state = 'CONTRACT_PASSED';
+    c.attempt = 1;
+    c.builds.push({ attempt: 1, exitCode: 0, timedOut: false, durationMs: 1, model: 'm', outcome: 'completed', checks: {} });
+    await h.pipeline.contender(d, rec, 'fast');
+    expect(c.builds[0]?.failure).toContain('No changes');
+    expect(c.state).toBe('GATE_PASSED'); // the retry changed the file and qualified
+    expect(h.agent.callCount).toBe(1);
+  });
+
   it('continues the checks when interrupted right after the build', async () => {
     const h = await harness();
     const d = decision({ contenders: [{ id: 'fast', brief: 'b' }] });
