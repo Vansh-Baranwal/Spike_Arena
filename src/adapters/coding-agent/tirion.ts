@@ -18,6 +18,9 @@ export interface TirionAgentOptions {
   now?: () => number;
 }
 
+/** Network a contender build may reach (npm installs only). */
+export const NETWORK_ALLOW = '--allow-network=registry.npmjs.org';
+
 /** Extra seconds after Tirion's own --timeout before we kill the process tree ourselves. */
 export const HARD_KILL_GRACE_SEC = 60;
 
@@ -35,8 +38,11 @@ export function tirionArgs(task: BuildTask, promptFile: string, route?: ModelRou
     task.worktree,
     '--prompt',
     `@${promptFile}`,
+    // unattended: Tirion's sandbox still applies; each ask is allowed once and nothing is saved
     '--prompt-permission-mode',
-    'fail-on-ask',
+    'auto-approve-ask',
+    // contenders may need to install their library; network is limited to the npm registry
+    NETWORK_ALLOW,
     '--timeout',
     String(task.timeoutSec),
     '--format',

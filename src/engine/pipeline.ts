@@ -125,7 +125,7 @@ export class DecisionPipeline {
     const holdout = (await git.listFiles(repo, base, 'holdout')).filter((f) => f.includes(seam.name));
     const bench = (await git.listFiles(repo, base, 'bench')).filter((f) => f.endsWith('run.ts') || f.includes(seam.name));
     const files = await Promise.all(
-      [...new Set([...visible, ...holdout, ...bench])].map(async (path) => ({ path, content: await git.showFile(repo, base, path) })),
+      [...new Set([...visible, ...holdout, ...bench])].map(async (path) => ({ path, content: normaliseEol(await git.showFile(repo, base, path)) })),
     );
     const frozen = freezeArtifacts(files);
     rec.referee = { frozen, visibleFiles: visible.length, holdoutFiles: holdout.length, seam: seam.name, implFile: seam.implFile };
@@ -263,7 +263,7 @@ export class DecisionPipeline {
     const frozen = rec.referee?.frozen;
     if (!frozen) return { ok: false, output: 'no frozen referee artifacts' };
     const files = await Promise.all(
-      frozen.files.map(async (f) => ({ path: f.path, content: await readFile(join(c.worktree, f.path), 'utf8').catch(() => '') })),
+      frozen.files.map(async (f) => ({ path: f.path, content: normaliseEol(await readFile(join(c.worktree, f.path), 'utf8').catch(() => '')) })),
     );
     const res = verifyFrozen(frozen, files);
     return res.ok
@@ -474,6 +474,11 @@ export class DecisionPipeline {
 /** Reads a contender's state as its full union type (TypeScript keeps narrowing across awaits). */
 function readState(c: ContenderRecord): ContenderRecord['state'] {
   return c.state;
+}
+
+/** Git on Windows checks files out with CRLF; hashes compare content, not line endings. */
+export function normaliseEol(text: string): string {
+  return text.replace(/\r\n/g, '\n');
 }
 
 function firstLine(text: string | undefined): string {
