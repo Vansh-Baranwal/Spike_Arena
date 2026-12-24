@@ -9,9 +9,13 @@ const CriteriaSchema = z.object({
   direction: z.enum(['lower', 'higher']),
 });
 
+/** npm package with an optional version or tag. No spaces, URLs or leading dashes: it becomes an npm argument. */
+const PACKAGE_SPEC = /^(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*(?:@[\w.^~][\w.^~-]*)?$/i;
+
 const ContenderSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Contender id must be kebab-case'),
   brief: z.string().min(1),
+  packages: z.array(z.string().regex(PACKAGE_SPEC, 'packages entries must look like name or name@version')).optional(),
 });
 
 const BenchmarkSchema = z.object({
@@ -64,7 +68,12 @@ export interface Decision {
     interface: string;
     contract_tests: string;
   };
-  contenders: Array<{ id: string; brief: string }>;
+  contenders: Array<{
+    id: string;
+    brief: string;
+    /** npm packages the option needs; installed for the coding agent before it starts. */
+    packages?: string[];
+  }>;
   benchmark: {
     scenarios: string[];
     warmup_runs: number;

@@ -7,7 +7,7 @@ export { fmt, escapeHtml, limitsFor } from './format.js';
 
 import type { Incident } from './morning.js';
 
-const INCIDENT = /(RESUMED|PROCESS_STOPPED|RESTART|LOCK_TAKEOVER|DISQUALIFIED|FAILED|STOPPED|ERROR)/;
+const INCIDENT = /(RESUMED|PROCESS_STOPPED|RESTART|LOCK_TAKEOVER|DISQUALIFIED|NOT_TESTED|FAILED|STOPPED|ERROR)/;
 
 /** Picks crash, resume and failure lines out of a run log ("<iso time> <component> <message>"). */
 export function incidentsFromLog(log: string): Incident[] {

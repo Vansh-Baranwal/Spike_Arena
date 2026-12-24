@@ -1,5 +1,5 @@
 import type { ContenderEvidence, Evidence } from './evidence.js';
-import { escapeHtml as h, fmt, label, ranked, scoreOf, verdictLabel } from './format.js';
+import { escapeHtml as h, fmt, label, outLabel, ranked, scoreOf, verdictLabel } from './format.js';
 import { headline, mvp, upset, type MorningInput } from './morning.js';
 
 const CSS = `
@@ -9,7 +9,7 @@ h1{margin:0 0 6px;font-size:26px}h2{margin:28px 0 10px;font-size:18px;color:#9fb
 .lead{font-size:17px}.note{color:#a9b4c7}.quip{background:#182033;border-left:3px solid #f5c542;padding:8px 12px;margin:6px 0}
 .decision{background:#151c2c;border:1px solid #243049;border-radius:10px;padding:14px 16px;margin:12px 0}
 .decision h3{margin:0 0 4px;font-size:16px}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
-.WINNER{background:#1f6f43}.TOO_CLOSE_TO_CALL{background:#7a5c12}.NO_QUALIFIED_OPTION{background:#7a2330}
+.WINNER{background:#1f6f43}.TOO_CLOSE_TO_CALL{background:#7a5c12}.NO_QUALIFIED_OPTION{background:#7a2330}.UNCONTESTED{background:#2b5c8a}.INCONCLUSIVE{background:#4a5470}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .card{flex:1 1 220px;background:#1b2438;border:1px solid #2b3956;border-radius:8px;padding:10px}
 .card.win{border-color:#3fbf7f}.card.dq{opacity:.75;border-style:dashed}
@@ -27,9 +27,11 @@ function card(e: Evidence, c: ContenderEvidence): string {
       return `<li>${h(label(cr.metric))}: <b>${fmt(c.metrics[cr.metric])}</b>${ci ? ` <small>[${fmt(ci.low)}..${fmt(ci.high)}]</small>` : ''}</li>`;
     })
     .join('');
-  const body = c.qualified
-    ? `<div class="bar"><i style="width:${Math.max(2, Math.min(100, score ?? 0)).toFixed(1)}%"></i></div><small>score ${fmt(score)}/100</small><ul>${metrics}</ul>`
-    : `<small>Disqualified: ${h(c.disqualifiedReason ?? 'did not qualify')}</small>`;
+  const scoreBar =
+    score === undefined
+      ? '<small>qualified, not compared</small>'
+      : `<div class="bar"><i style="width:${Math.max(2, Math.min(100, score)).toFixed(1)}%"></i></div><small>score ${fmt(score)}/100</small>`;
+  const body = c.qualified ? `${scoreBar}<ul>${metrics}</ul>` : `<small>${h(outLabel(c))}</small>`;
   const gate = c.gate ? `<small>Sonar gate ${h(c.gate.status)}, ${c.gate.issues} issue(s), ${c.attempts.length} Tirion attempt(s)</small>` : `<small>${c.attempts.length} Tirion attempt(s)</small>`;
   return `<div class="${cls}"><b>${win ? '&#x1F451; ' : ''}${h(c.id)}</b><br>${body}<br>${gate}</div>`;
 }

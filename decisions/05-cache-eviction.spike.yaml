@@ -9,8 +9,10 @@ target:
 contenders:
   - id: tiny-lru-lib
     brief: "Implement the interface using the tiny-lru library."
+    packages: ["tiny-lru@13.1.1"]
   - id: mnemonist-lib
     brief: "Implement the interface using the LRUMap from the mnemonist library."
+    packages: ["mnemonist@0.40.8"]
   - id: linked-list-handrolled
     brief: "Implement an LRU cache with a Map plus a hand-written doubly linked list, no runtime dependencies."
 benchmark:

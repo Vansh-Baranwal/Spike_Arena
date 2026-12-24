@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,6 +43,10 @@ const exec = () =>
     if (c.args[0] === 'ls-tree') return { stdout: c.args.at(-1) === 'holdout' ? 'holdout/tiny.holdout.test.ts\n' : `${String(c.args.at(-1))}/x.ts\n` };
     if (c.args[0] === 'show') return { stdout: 'frozen content\n' };
     if (c.args[0] === 'rev-parse') return { stdout: 'abc123\n' };
+    if (c.args.includes('--format')) {
+      mkdirSync(join(c.opts.cwd, 'src/tiny'), { recursive: true });
+      writeFileSync(join(c.opts.cwd, 'src/tiny/impl.ts'), 'export const tiny = 1;\n');
+    }
     if (c.args.includes('--format')) return { stdout: '{"outcome":{"status":"completed"},"final_text":"done"}' };
     return {};
   });
@@ -90,6 +95,26 @@ describe('runQueue', () => {
     const res = await runQueue(cfg, { mode: 'night', decisionFiles: [file], quick: true, maxHours: 1e-9, exec: exec(), fetch: fakeFetch([]) });
     const log = await readFile(join(cfg.runsDir, `${res.runId}.log`), 'utf8');
     expect(log).toContain('STOPPED max-hours=');
+    expect(log).toContain('RUN_PAUSED');
+    const store = new RunStore(cfg.stateRoot, res.runId);
+    expect((await store.loadRun())?.status).toBe('PAUSED');
+    // continuing gets a fresh time budget and finishes the queue in the same run
+    const again = await runQueue(cfg, { mode: 'night', decisionFiles: [file], quick: true, maxHours: 1, exec: exec(), fetch: fakeFetch([]) });
+    expect(again.runId).toBe(res.runId);
+    expect((await store.loadRun())?.status).toBe('DONE');
+    expect((await store.loadDecision('tiny'))?.state).toBe('REPORTED');
+  });
+
+  it('continues a run marked DONE by id when a decision never finished', async () => {
+    const { file, cfg } = await setup();
+    const res = await runQueue(cfg, { mode: 'night', decisionFiles: [file], quick: true, maxHours: 1e-9, exec: exec(), fetch: fakeFetch([]) });
+    const store = new RunStore(cfg.stateRoot, res.runId);
+    const run = await store.loadRun();
+    if (!run) throw new Error('run missing');
+    await store.saveRun({ ...run, status: 'DONE' });
+    const resume = { mode: 'night' as const, decisionFiles: [], quick: false, resumeOnly: true, runId: res.runId };
+    expect((await runQueue(cfg, { ...resume, exec: exec(), fetch: fakeFetch([]) })).runId).toBe(res.runId);
+    await expect(runQueue(cfg, { ...resume, exec: exec() })).rejects.toThrow('nothing to resume');
   });
 });
 

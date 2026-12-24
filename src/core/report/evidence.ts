@@ -43,6 +43,8 @@ export interface ContenderEvidence {
   brief: string;
   qualified: boolean;
   disqualifiedReason?: string;
+  /** Did not qualify because no finished implementation was ever judged. */
+  untested?: boolean;
   branch: string;
   pullRequest?: string;
   commitSha?: string;

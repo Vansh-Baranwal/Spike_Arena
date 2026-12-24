@@ -31,6 +31,8 @@ export interface CrewContext {
   stateDir: string;
   /** Writes the morning report and ADR; called by the Historian. */
   historian: () => Promise<string>;
+  /** Wait before Omega retries a failed step (default 30 s). */
+  retryBackoffMs?: number;
 }
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
@@ -85,7 +87,7 @@ export function crewTools(ctx: CrewContext): ReturnType<typeof tool>[] {
     }),
     tool({
       name: 'judge_verdict',
-      description: 'Judge: score qualified contenders and decide WINNER, TOO_CLOSE_TO_CALL or NO_QUALIFIED_OPTION. Never forces a winner.',
+      description: 'Judge: score qualified contenders and decide WINNER, UNCONTESTED, TOO_CLOSE_TO_CALL, NO_QUALIFIED_OPTION or INCONCLUSIVE. Never forces a winner.',
       inputSchema: { decision: 'string' },
       execute: guard('judge', async (): Promise<Json> => {
         const e = await pipeline.judge(decision, rec);
@@ -101,10 +103,11 @@ export function crewTools(ctx: CrewContext): ReturnType<typeof tool>[] {
   ];
 }
 
-const RETRY = { maxAttempts: 3, backoffMs: 30_000 };
+const RETRY_BACKOFF_MS = 30_000;
 
-export function crewWorkflow(decision: Decision): ReturnType<typeof defineWorkflow>['workflow'] {
+export function crewWorkflow(decision: Decision, backoffMs = RETRY_BACKOFF_MS): ReturnType<typeof defineWorkflow>['workflow'] {
   const args = { decision: decision.id };
+  const RETRY = { maxAttempts: 3, backoffMs };
   return defineWorkflow({
     id: `decision-${decision.id}`,
     name: `Spike Arena: ${decision.id}`,
@@ -148,7 +151,7 @@ export async function runCrew(ctx: CrewContext): Promise<{ status: string; resum
       await ctx.log.event('omega', `decision=${ctx.decision.id} checkpoint ${cp.phase} superstep=${cp.superstep} next=[${cp.nextNodeIds.join(',')}]`);
     },
   });
-  const workflow = crewWorkflow(ctx.decision);
+  const workflow = crewWorkflow(ctx.decision, ctx.retryBackoffMs);
   const saved = await readJson<SavedCheckpoint>(ckptPath);
   const input = { input: { decision: ctx.decision.id } };
   const finished = saved?.checkpoint.phase === 'finished';
