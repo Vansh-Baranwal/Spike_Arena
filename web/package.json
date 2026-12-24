@@ -1,0 +1,19 @@
+{
+  "name": "spike-arena-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "run-data": "tsx scripts/make-run.ts"
+  },
+  "devDependencies": {
+    "@fontsource-variable/grandstander": "5.3.1",
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Spike Arena</title>
+    <meta name="theme-color" content="#a5dcf0" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M7 3v27' stroke='%2323202b' stroke-width='4' stroke-linecap='round'/><path d='M8 5l20 7-20 8z' fill='%23ff5b3c' stroke='%2323202b' stroke-width='3' stroke-linejoin='round'/></svg>" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main id="arena">
+      <h1 id="question"></h1>
+      <svg id="scene" role="group" aria-label="The arena"></svg>
+      <form id="weights" hidden aria-label="What matters to you"></form>
+      <aside id="card" hidden aria-live="polite"></aside>
+    </main>
+    <footer id="controls">
+      <button id="home-button" type="button" aria-label="New decision" hidden></button>
+      <button id="play" type="button" aria-label="Pause"></button>
+      <div id="track"><div id="marks"></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Replay position" /></div>
+      <button id="live" type="button" hidden>Live</button>
+      <button id="stop" type="button" hidden>Stop</button>
+      <button id="speed" type="button" aria-label="Speed">1×</button>
+    </footer>
+    <section id="home" hidden></section>
+  </body>
+</html>

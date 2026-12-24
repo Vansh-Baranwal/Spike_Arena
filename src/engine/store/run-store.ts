@@ -144,8 +144,10 @@ export class RunStore {
   }
 }
 
-/** The newest run under `root` whose status is not DONE, optionally of one mode. */
-export async function latestUnfinishedRun(root: string, mode?: RunRecord['mode']): Promise<RunRecord | undefined> {
+const sameFiles = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((f, i) => f === b[i]);
+
+/** The newest run under `root` whose status is not DONE, optionally of one mode and one exact list of decision files. */
+export async function latestUnfinishedRun(root: string, mode?: RunRecord['mode'], files?: readonly string[]): Promise<RunRecord | undefined> {
   let names: string[];
   try {
     names = await readdir(root);
@@ -155,7 +157,7 @@ export async function latestUnfinishedRun(root: string, mode?: RunRecord['mode']
   const runs: RunRecord[] = [];
   for (const name of names) {
     const run = await readJson<RunRecord>(join(root, name, 'run.json'));
-    if (run && run.status !== 'DONE' && (mode === undefined || run.mode === mode)) runs.push(run);
+    if (run && run.status !== 'DONE' && (mode === undefined || run.mode === mode) && (files === undefined || sameFiles(run.decisionFiles, files))) runs.push(run);
   }
   runs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return runs[0];

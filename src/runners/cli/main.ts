@@ -3,6 +3,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { realExec } from '../../adapters/process.js';
 import { configFromEnv, decisionFilesIn, loadEnvFile, regenerateReport, runQueue } from '../arena.js';
+import { serveUi } from '../ui/server.js';
 import { parseArgs, parseFlags } from './args.js';
 import { doctor } from './doctor.js';
 
@@ -15,6 +16,7 @@ Commands:
   night <decisions-dir> [--max-hours N]  Durable overnight queue (Night Mode); restarting it resumes
   resume [run-id]                     Resume the latest unfinished run (or the given one)
   report <run-id>                     Regenerate report.md, report.html and ADRs from saved evidence
+  ui [port]                           Open the arena screen on this computer (default port 4173)
   help                                Show this help
 `;
 
@@ -68,6 +70,12 @@ export async function main(argv: string[] = process.argv.slice(2), root = proces
       const id = flags.positional[0];
       if (!id) return usageError('report needs a run id');
       console.log(await regenerateReport(cfg, id));
+      return 0;
+    }
+    case 'ui': {
+      const ui = await serveUi(cfg, Number(flags.positional[0] ?? 4173));
+      console.log(`The arena is open at ${ui.url}  (Ctrl+C closes it)`);
+      await new Promise((resolve) => ui.server.once('close', resolve));
       return 0;
     }
     case 'unknown':

@@ -219,6 +219,7 @@ export class DecisionPipeline {
     const max = decision.budgets.tirion_max_attempts;
     const prompt = buildContenderPrompt(decision, c.id, this.lastFailure(c));
     await rm(join(c.worktree, 'holdout'), { recursive: true, force: true }); // hidden from the contender
+    await this.deps.log.event('tirion', `decision=${decision.id} contender=${c.id} ${this.step(decision, k)} attempt=${c.attempt}/${max} BUILD_START`);
     const build = await this.deps.agent.build({
       worktree: c.worktree,
       prompt,
@@ -279,7 +280,7 @@ export class DecisionPipeline {
       return this.fail(who, entry, 'BUILD_FAILED', c.attempt, `Wrong option: ${seamOf(decision).implFile} imports none of ${packages.join(', ')}. Implement it with that library.`);
     }
     for (const spec of BUILD_CHECKS.slice(0, 2)) {
-      const res = await this.check(entry, spec.name, () => runCheck(this.deps.exec, c.worktree, spec, env));
+      const res = await this.check(who, entry, spec.name, () => runCheck(this.deps.exec, c.worktree, spec, env));
       if (!res.ok) return this.fail(who, entry, 'BUILD_FAILED', c.attempt, `${spec.name} failed:\n${res.output}`);
     }
     await this.move(rec, c, { type: 'BUILD_SUCCESS' }, max);
@@ -293,22 +294,22 @@ export class DecisionPipeline {
     const env = this.deps.sandboxEnv;
     const contractSpec = BUILD_CHECKS[2];
     if (contractSpec) {
-      const contract = await this.check(entry, 'contract', () => runCheck(this.deps.exec, c.worktree, contractSpec, env));
+      const contract = await this.check(who, entry, 'contract', () => runCheck(this.deps.exec, c.worktree, contractSpec, env));
       if (!contract.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, `contract tests failed:\n${contract.output}`);
     }
     await this.deps.git.restorePaths(c.worktree, decision.target.base_ref, ['holdout']);
-    const holdout = await this.check(entry, 'holdout', () => runCheck(this.deps.exec, c.worktree, HOLDOUT_CHECK, env));
+    const holdout = await this.check(who, entry, 'holdout', () => runCheck(this.deps.exec, c.worktree, HOLDOUT_CHECK, env));
     if (!holdout.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, holdoutFeedback(holdout));
-    const tamper = await this.tamperCheck(rec, c);
-    entry.checks.tamper = tamper;
+    const tamper = await this.check(who, entry, 'tamper', () => this.tamperCheck(rec, c));
     if (!tamper.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, tamper.output);
     await this.move(rec, c, { type: 'CONTRACT_PASSED' }, max);
     return this.gateCheck(decision, rec, c, entry, k);
   }
 
-  private async check(entry: BuildEntry, name: string, run: () => Promise<CheckResult>): Promise<CheckResult> {
+  private async check(who: string, entry: BuildEntry, name: string, run: () => Promise<CheckResult>): Promise<CheckResult> {
     const res = await run();
     entry.checks[name] = res;
+    await this.deps.log.event('check', `${who} attempt=${entry.attempt} name=${name} ok=${res.ok}`);
     return res;
   }
 

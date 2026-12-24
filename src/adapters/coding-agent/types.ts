@@ -7,6 +7,8 @@ export interface BuildTask {
   /** Where the prompt, stdout and stderr of this attempt are stored. */
   logDir: string;
   attempt: number;
+  /** Only answer: no files, no commands. For prompts that contain text from outside. */
+  answerOnly?: boolean;
 }
 
 export interface BuildResult {

@@ -131,7 +131,12 @@ async function cleanupOrphans(stateDir: string, log: RunLog): Promise<void> {
 export async function runQueue(cfg: ArenaConfig, opts: RunOptions): Promise<{ runId: string; report?: string }> {
   const existing = opts.runId
     ? await new RunStore(cfg.stateRoot, opts.runId).loadRun()
-    : await latestUnfinishedRun(cfg.stateRoot, opts.resumeOnly ? undefined : opts.mode);
+    : await latestUnfinishedRun(
+        cfg.stateRoot,
+        opts.resumeOnly ? undefined : opts.mode,
+        // `arena run X` must never continue a leftover run of another decision
+        opts.mode === 'day' && !opts.resumeOnly ? opts.decisionFiles.map((f) => resolve(f)) : undefined,
+      );
   // a run marked DONE can still be continued by id when some of its decisions never finished
   const resuming = existing !== undefined && (existing.status !== 'DONE' || (await unfinishedDecisions(existing, new RunStore(cfg.stateRoot, existing.runId))).length > 0);
   if (opts.resumeOnly && !resuming) throw new Error('nothing to resume: no unfinished run found');

@@ -60,6 +60,7 @@ export function tirionArgs(task: BuildTask, promptFile: string, route?: ModelRou
     '--format',
     'result-json',
   ];
+  if (task.answerOnly) args.push('--deny-tool', '*');
   if (route) args.push('--build-provider-profile', route.profile, '--build-base-model', route.model);
   return args;
 }

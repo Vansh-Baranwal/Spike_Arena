@@ -1,0 +1,453 @@
+{
+  "schema": 1,
+  "runId": "day-20261224-2159",
+  "decision": {
+    "id": "dates",
+    "question": "Which approach should format and parse dates in the reporting module?",
+    "targetRepo": "https://github.com/Vansh-Baranwal/arena-target-sample",
+    "baseRef": "main",
+    "seam": "dates",
+    "criteria": [
+      {
+        "metric": "p95_latency_ms",
+        "weight": 30,
+        "direction": "lower"
+      },
+      {
+        "metric": "bundle_kb",
+        "weight": 25,
+        "direction": "lower"
+      },
+      {
+        "metric": "heap_mb",
+        "weight": 10,
+        "direction": "lower"
+      },
+      {
+        "metric": "cognitive_complexity",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "sonar_issues",
+        "weight": 20,
+        "direction": "lower"
+      }
+    ],
+    "minScoreMargin": 8
+  },
+  "referee": {
+    "combinedSha": "a88b5540347af017df8a8b35f5a8a2e904b772234f7b4241f9242f85ee0b4275",
+    "visibleFiles": 2,
+    "holdoutFiles": 1
+  },
+  "contenders": [
+    {
+      "id": "date-fns-lib",
+      "brief": "Implement the interface using the date-fns library.",
+      "qualified": true,
+      "branch": "arena/day-20261224-2159/dates/date-fns-lib",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "google/gemini-3.1-flash-lite",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationSec": 180,
+          "checks": {
+            "install": true,
+            "typecheck": true,
+            "contract": true,
+            "holdout": true,
+            "tamper": true,
+            "gate": true
+          },
+          "costUsd": 0.053798,
+          "inputTokens": 727729,
+          "outputTokens": 4525
+        }
+      ],
+      "metrics": {
+        "p95_latency_ms": 13.913293333333334,
+        "throughput_ops_sec": 194319.3309312004,
+        "heap_mb": 10.99,
+        "bundle_kb": 27.15,
+        "cognitive_complexity": 8,
+        "sonar_issues": 7
+      },
+      "ci": {
+        "p95_latency_ms": {
+          "low": 13.619473541666665,
+          "high": 14.244873166666528
+        }
+      },
+      "perScenario": {
+        "format_many": {
+          "runs": 1300,
+          "p95Ms": 31.4346799999999,
+          "meanMs": 18.646561230769237,
+          "ci": {
+            "low": 31.03650500000007,
+            "high": 31.94582499999972
+          }
+        },
+        "parse_many": {
+          "runs": 2000,
+          "p95Ms": 4.590144999999905,
+          "meanMs": 2.5384018000000093,
+          "ci": {
+            "low": 4.288301499999989,
+            "high": 4.8411549999999
+          }
+        },
+        "timezone_conversion": {
+          "runs": 2000,
+          "p95Ms": 5.715055000000188,
+          "meanMs": 3.6933040000000004,
+          "ci": {
+            "low": 5.533614124999935,
+            "high": 5.947639499999967
+          }
+        }
+      },
+      "benchErrors": [],
+      "pullRequest": "6",
+      "commitSha": "5cb812e9e47c6a18c031cada1a5550ecdd6b8b86",
+      "gate": {
+        "status": "OK",
+        "issues": 7,
+        "conditions": [
+          {
+            "metric": "new_reliability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_security_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_maintainability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_coverage",
+            "status": "OK",
+            "actual": "89.4"
+          },
+          {
+            "metric": "new_duplicated_lines_density",
+            "status": "OK",
+            "actual": "0.0"
+          },
+          {
+            "metric": "new_security_hotspots_reviewed",
+            "status": "OK",
+            "actual": "100.0"
+          }
+        ],
+        "link": "https://sonarcloud.io/summary/new_code?id=Vansh-Baranwal_arena-target-sample&pullRequest=6"
+      }
+    },
+    {
+      "id": "dayjs-lib",
+      "brief": "Implement the interface using the dayjs library.",
+      "qualified": true,
+      "branch": "arena/day-20261224-2159/dates/dayjs-lib",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "google/gemini-3.1-flash-lite",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationSec": 209,
+          "checks": {
+            "install": true,
+            "typecheck": true,
+            "contract": true,
+            "holdout": true,
+            "tamper": true,
+            "gate": true
+          },
+          "costUsd": 0.062103,
+          "inputTokens": 839344,
+          "outputTokens": 4888
+        }
+      ],
+      "metrics": {
+        "p95_latency_ms": 71.50939333333336,
+        "throughput_ops_sec": 109937.18841860432,
+        "heap_mb": 8.27,
+        "bundle_kb": 16.46,
+        "cognitive_complexity": 6,
+        "sonar_issues": 0
+      },
+      "ci": {
+        "p95_latency_ms": {
+          "low": 70.65165416666633,
+          "high": 72.48464120833343
+        }
+      },
+      "perScenario": {
+        "format_many": {
+          "runs": 1300,
+          "p95Ms": 138.12137,
+          "meanMs": 88.70648792307688,
+          "ci": {
+            "low": 136.46361662499925,
+            "high": 139.9781250000003
+          }
+        },
+        "parse_many": {
+          "runs": 2000,
+          "p95Ms": 5.41072500000001,
+          "meanMs": 3.2385076999999978,
+          "ci": {
+            "low": 5.315206999999993,
+            "high": 5.637048124999969
+          }
+        },
+        "timezone_conversion": {
+          "runs": 2000,
+          "p95Ms": 70.99608500000008,
+          "meanMs": 51.25978324999989,
+          "ci": {
+            "low": 70.17613887499975,
+            "high": 71.83875050000002
+          }
+        }
+      },
+      "benchErrors": [],
+      "pullRequest": "7",
+      "commitSha": "045a9768048749a6ba21efb3e1aa7be6a5e7efe3",
+      "gate": {
+        "status": "OK",
+        "issues": 0,
+        "conditions": [
+          {
+            "metric": "new_reliability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_security_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_maintainability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_coverage",
+            "status": "OK",
+            "actual": "97.7"
+          },
+          {
+            "metric": "new_duplicated_lines_density",
+            "status": "OK",
+            "actual": "0.0"
+          },
+          {
+            "metric": "new_security_hotspots_reviewed",
+            "status": "OK",
+            "actual": "100.0"
+          }
+        ],
+        "link": "https://sonarcloud.io/summary/new_code?id=Vansh-Baranwal_arena-target-sample&pullRequest=7"
+      }
+    },
+    {
+      "id": "native-intl",
+      "brief": "Implement the interface using only built-in Intl and Date, no dependencies.",
+      "qualified": true,
+      "branch": "arena/day-20261224-2159/dates/native-intl",
+      "attempts": [
+        {
+          "attempt": 1,
+          "model": "google/gemini-3.1-flash-lite",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationSec": 124,
+          "checks": {
+            "install": true,
+            "typecheck": true,
+            "contract": true,
+            "holdout": true,
+            "tamper": true,
+            "gate": true
+          },
+          "costUsd": 0.033889,
+          "inputTokens": 373432,
+          "outputTokens": 4526
+        }
+      ],
+      "metrics": {
+        "p95_latency_ms": 96.01921500000041,
+        "throughput_ops_sec": 714388.7545068158,
+        "heap_mb": 7.67,
+        "bundle_kb": 1.5,
+        "cognitive_complexity": 16,
+        "sonar_issues": 7
+      },
+      "ci": {
+        "p95_latency_ms": {
+          "low": 93.80586250000009,
+          "high": 98.11983458333339
+        }
+      },
+      "perScenario": {
+        "format_many": {
+          "runs": 1300,
+          "p95Ms": 218.06698500000118,
+          "meanMs": 147.28756992307711,
+          "ci": {
+            "low": 213.29779500000038,
+            "high": 222.58410175000012
+          }
+        },
+        "parse_many": {
+          "runs": 2000,
+          "p95Ms": 0.7860500000000001,
+          "meanMs": 0.4705831000000004,
+          "ci": {
+            "low": 0.7585389999999992,
+            "high": 0.8136019999999796
+          }
+        },
+        "timezone_conversion": {
+          "runs": 2000,
+          "p95Ms": 69.20461000000009,
+          "meanMs": 44.03875935,
+          "ci": {
+            "low": 67.36125349999985,
+            "high": 70.96180000000004
+          }
+        }
+      },
+      "benchErrors": [],
+      "pullRequest": "8",
+      "commitSha": "a3a3a5378a9d19d9fc2d101f28bf6770d2546488",
+      "gate": {
+        "status": "OK",
+        "issues": 7,
+        "conditions": [
+          {
+            "metric": "new_reliability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_security_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_maintainability_rating",
+            "status": "OK",
+            "actual": "1"
+          },
+          {
+            "metric": "new_coverage",
+            "status": "OK",
+            "actual": "83.1"
+          },
+          {
+            "metric": "new_duplicated_lines_density",
+            "status": "OK",
+            "actual": "0.0"
+          },
+          {
+            "metric": "new_security_hotspots_reviewed",
+            "status": "OK",
+            "actual": "100.0"
+          }
+        ],
+        "link": "https://sonarcloud.io/summary/new_code?id=Vansh-Baranwal_arena-target-sample&pullRequest=8"
+      }
+    }
+  ],
+  "scoring": {
+    "usedCriteria": [
+      {
+        "metric": "p95_latency_ms",
+        "weight": 30,
+        "direction": "lower"
+      },
+      {
+        "metric": "bundle_kb",
+        "weight": 25,
+        "direction": "lower"
+      },
+      {
+        "metric": "heap_mb",
+        "weight": 10,
+        "direction": "lower"
+      },
+      {
+        "metric": "cognitive_complexity",
+        "weight": 15,
+        "direction": "lower"
+      },
+      {
+        "metric": "sonar_issues",
+        "weight": 20,
+        "direction": "lower"
+      }
+    ],
+    "droppedCriteria": []
+  },
+  "verdict": {
+    "kind": "TOO_CLOSE_TO_CALL",
+    "scores": [
+      {
+        "id": "dayjs-lib",
+        "total": 52.389715017862045,
+        "perMetric": {
+          "p95_latency_ms": 19.456595399261758,
+          "bundle_kb": 9.113001215066829,
+          "heap_mb": 92.74486094316808,
+          "cognitive_complexity": 100,
+          "sonar_issues": 100
+        }
+      },
+      {
+        "id": "date-fns-lib",
+        "total": 52.11028735314374,
+        "perMetric": {
+          "p95_latency_ms": 100,
+          "bundle_kb": 5.524861878453039,
+          "heap_mb": 69.79071883530482,
+          "cognitive_complexity": 75,
+          "sonar_issues": 12.5
+        }
+      },
+      {
+        "id": "native-intl",
+        "total": 47.47203408062644,
+        "perMetric": {
+          "p95_latency_ms": 14.490113602088158,
+          "bundle_kb": 100,
+          "heap_mb": 100,
+          "cognitive_complexity": 37.5,
+          "sonar_issues": 12.5
+        }
+      }
+    ],
+    "reasons": [
+      "Top two separated by only 0.28 points (< 8)"
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "os": "win32 10.0.26300",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "cpus": 12,
+    "totalMemGb": 15.7
+  },
+  "startedAt": "2026-12-24T16:29:19.563Z",
+  "finishedAt": "2026-12-24T16:59:51.634Z"
+}

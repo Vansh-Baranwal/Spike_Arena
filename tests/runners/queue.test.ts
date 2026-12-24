@@ -90,6 +90,17 @@ describe('runQueue', () => {
     await expect(runQueue(cfg, { mode: 'night', decisionFiles: [], quick: false, resumeOnly: true, exec: exec() })).rejects.toThrow('nothing to resume');
   });
 
+  it('does not continue a leftover run of another decision in Day Mode', async () => {
+    const { root, file, cfg } = await setup();
+    const old = new RunStore(cfg.stateRoot, 'day-old');
+    const leftover = { runId: 'day-old', mode: 'day' as const, createdAt: '2026-01-01T00:00:00Z', status: 'RUNNING' as const, restarts: 0, options: { quick: true } };
+    await old.saveRun({ ...leftover, decisionFiles: [join(root, 'other.spike.yaml')] });
+    const day = { mode: 'day' as const, decisionFiles: [file], quick: true };
+    expect((await runQueue(cfg, { ...day, exec: exec(), fetch: fakeFetch([]) })).runId).not.toBe('day-old');
+    await old.saveRun({ ...leftover, decisionFiles: [file] });
+    expect((await runQueue(cfg, { ...day, exec: exec(), fetch: fakeFetch([]) })).runId).toBe('day-old');
+  });
+
   it('stops queuing new decisions after max-hours', async () => {
     const { file, cfg } = await setup();
     const res = await runQueue(cfg, { mode: 'night', decisionFiles: [file], quick: true, maxHours: 1e-9, exec: exec(), fetch: fakeFetch([]) });

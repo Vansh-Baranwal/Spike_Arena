@@ -9,6 +9,15 @@ node_modules/
 coverage/
 dist/
 
+# questions asked in the arena screen stay on this computer
+decisions/scouted/
+
+# editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
 # arena runtime state
 .arena/
 worktrees/

@@ -1,5 +1,5 @@
 export interface ParsedArgs {
-  command: 'help' | 'doctor' | 'run' | 'night' | 'resume' | 'report' | 'unknown';
+  command: 'help' | 'doctor' | 'run' | 'night' | 'resume' | 'report' | 'ui' | 'unknown';
   args: string[];
 }
 
@@ -51,6 +51,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       return { command: 'resume', args: rest };
     case 'report':
       return { command: 'report', args: rest };
+    case 'ui':
+      return { command: 'ui', args: rest };
     default:
       return { command: 'unknown', args: argv };
   }

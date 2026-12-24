@@ -2,10 +2,10 @@
 
 **Settle engineering decisions by experiment, not opinion.**
 
-You describe a decision ("which validation library should we use?") in a small YAML file. Overnight, a crew of
+You describe a decision ("which validation library should we use?") on the arena screen or in a small YAML file. A crew of
 [Omega](https://github.com/future-agi/omega) agents has [Tirion](https://www.tirioncode.com) build **every option**
 in its own git worktree, holds each one to the same contract tests, hidden holdout tests and the **SonarQube quality
-gate on its own pull request**, benchmarks the survivors fairly, and leaves you a morning report and an
+gate on its own pull request**, benchmarks the survivors fairly, and leaves you a report and an
 evidence-based decision record (ADR). It survives a crash and resumes without redoing finished work.
 
 Built for the [Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) (WeMakeDevs, Sonar, Future AGI).
@@ -52,11 +52,36 @@ cp .env.example .env          # fill in SONAR_TOKEN, SONAR_ORGANIZATION, SONAR_P
 npx tsx src/runners/cli/main.ts doctor
 ```
 
+### The arena screen
+
+```bash
+npm run ui                    # builds the screen and serves it at http://localhost:4173
+```
+
+![A race in the arena](web/arena.png)
+
+Write what you are deciding in any form: a question, a list, notes, or drop a file. The **Scout** turns it into options, rules
+and races. You change what you like, then press Start. The same engine as the command line does the rest, and the field shows
+it as it happens. Finished runs can be watched again, and moving "What matters to you?" re-scores the podium.
+
+- The Scout plans without any tools, so pasted text cannot make it run or open anything.
+- It then writes the shared interface, the tests, the hidden tests and the workloads on a branch `arena/course/<id>` of the
+  target repo. The engine checks them before any contender starts: types, a reference implementation that must pass, an empty
+  one that must fail, timing in a measurable range, and a separate audit that rejects tests the rules do not decide.
+- Reading tests for fairness is itself done by a model, so look at the course branch when a result surprises you.
+- New: planning and course building were tried with a real model, but a typed question has not yet been run all the way to a
+  verdict. The ready-made decisions use the same engine as the command line.
+- It can only settle what runs alone in Node.js. Databases, cloud services and UI frameworks are refused with a reason.
+- The server listens on this computer only and answers only its own page.
+
+### Commands
+
 | Command | What it does |
 |---|---|
 | `arena doctor` | Checks node, git, gh, tirion, SonarQube settings (never prints secrets), the target repo, disk |
 | `arena run decisions/01-validation.spike.yaml --quick` | **Day Mode**: one decision in the foreground, small benchmark budget |
 | `arena night decisions --max-hours 6.5` | **Night Mode**: the durable queue. Starting it again resumes the unfinished run |
+| `arena ui [port]` | Opens the arena screen (after `npm run ui` has built it once) |
 | `arena resume [run-id]` | Resume the latest unfinished run. With an id, also continues a finished run that still has open decisions |
 | `arena report <run-id>` | Regenerate report and ADRs from saved evidence |
 | `node scripts/supervise.mjs decisions --max-hours 6.5` | Night Mode under a supervisor that restarts it after a crash and logs every restart |
@@ -97,7 +122,8 @@ and with every `*TOKEN*`, `*KEY*`, `*SECRET*` variable removed from the environm
 src/core/       pure logic: decision schema, artifact freezing, scoring + bootstrap CI, verdict, state machine, report rendering
 src/adapters/   thin, mockable wrappers: Tirion (coding agent), SonarQube Cloud (gate), git/gh worktrees, benchmark runner
 src/engine/     the checkpointed decision pipeline, checks, metrics, atomic store, lock
-src/runners/    Omega crew (workflow) + durable queue + CLI
+src/runners/    Omega crew (workflow) + durable queue + CLI + the local server of the arena screen
+web/            the arena screen: hand-drawn SVG characters, choreography made from the run log
 scripts/        supervisor; local proxy for NVIDIA NIM models (see below)
 decisions/      nine decision files (packages were pinned after the overnight run)
 ```
@@ -107,7 +133,8 @@ The target repo the contenders are built in: [arena-target-sample](https://githu
 
 ## Models
 
-Tirion runs on any provider. This project used **Nemotron 3 Ultra on NVIDIA NIM** (free developer tier). Nemotron
+Tirion runs on any provider. The overnight run used **Nemotron 3 Ultra on NVIDIA NIM** (free developer tier); the later dates
+run used **Gemini 3.1 Flash-Lite**. A free tier with a daily request limit can run out during one new question. Nemotron
 sometimes fills optional tool arguments with placeholder strings such as `"None"`, which Tirion correctly rejects;
 `scripts/nim-proxy.mjs` is a small local OpenAI-compatible proxy that removes those placeholders and retries stalled
 upstream calls. `TIRION_ROUTES` lists fallback models: if a provider refuses a build (quota, credits, model gone or unreachable), the next route
@@ -150,7 +177,8 @@ The files in `reports/night-20261223-1603/` are unchanged, but reviewing them tu
   allowed registry. Together with slow model responses, this used up the 20-minute limit.
 
 The code now prevents each of these (see "Verdicts" and "Fairness rules"), except slow model responses, which depend on the
-provider. The overnight run has not been repeated since.
+provider. The overnight run has not been repeated since, but one decision has: in `reports/day-20261224-2159/` all three date
+options qualified on their first attempt, and the verdict was **too close to call** (52.4, 52.1 and 47.5 points).
 
 ## AI tools used
 
@@ -159,7 +187,9 @@ provider. The overnight run has not been repeated since.
   Model: Nemotron 3 Ultra via NVIDIA NIM.
 - **Kiro** (AI assistant) - planning, writing Tirion's prompts, reviewing and testing Tirion's output, repo/CI/SonarQube
   setup, the NIM proxy, and, because of the deadline, the adapters, engine, Omega runner, CLI, reports and most tests.
-  The git history shows which commits came from which.
+- **Claude Code** (Anthropic) - after the overnight run: the fairness and verdict fixes, the arena screen, the Scout and their tests.
+
+The git history shows which commits came from which.
 
 ## License
 

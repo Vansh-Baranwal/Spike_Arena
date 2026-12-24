@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spike Arena morning report day-20261224-2159</title><style>
+body{font:15px/1.45 system-ui,Segoe UI,sans-serif;margin:0;background:#0f1420;color:#e8ecf3}
+main{max-width:1100px;margin:0 auto;padding:28px}
+h1{margin:0 0 6px;font-size:26px}h2{margin:28px 0 10px;font-size:18px;color:#9fb3d9}
+.lead{font-size:17px}.note{color:#a9b4c7}.quip{background:#182033;border-left:3px solid #f5c542;padding:8px 12px;margin:6px 0}
+.decision{background:#151c2c;border:1px solid #243049;border-radius:10px;padding:14px 16px;margin:12px 0}
+.decision h3{margin:0 0 4px;font-size:16px}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.WINNER{background:#1f6f43}.TOO_CLOSE_TO_CALL{background:#7a5c12}.NO_QUALIFIED_OPTION{background:#7a2330}.UNCONTESTED{background:#2b5c8a}.INCONCLUSIVE{background:#4a5470}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.card{flex:1 1 220px;background:#1b2438;border:1px solid #2b3956;border-radius:8px;padding:10px}
+.card.win{border-color:#3fbf7f}.card.dq{opacity:.75;border-style:dashed}
+.bar{height:8px;background:#26324c;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:#4f8cff}
+.card.win .bar i{background:#3fbf7f}small{color:#a9b4c7}ul{margin:6px 0 0 18px;padding:0}li{margin:3px 0}
+</style></head><body><main>
+<h1>Spike Arena morning report</h1><div class="lead">Good morning. 1 decision tested overnight: 0 clear winners, 1 too close to call, 0 with no qualified option.</div>
+<h2>Bracket</h2><section class="decision"><h3>dates: Which approach should format and parse dates in the reporting module?</h3>
+<span class="badge TOO_CLOSE_TO_CALL">TOO CLOSE TO CALL</span>
+<div class="note">Top two separated by only 0.28 points (&lt; 8)</div><div class="row"><div class="card"><b>dayjs-lib</b><br><div class="bar"><i style="width:52.4%"></i></div><small>score 52.4/100</small><ul><li>p95 latency (ms): <b>71.5</b> <small>[70.7..72.5]</small></li><li>bundle (KB): <b>16.5</b></li><li>heap (MB): <b>8.27</b></li><li>cognitive complexity: <b>6</b></li><li>Sonar issues: <b>0</b></li></ul><br><small>Sonar gate OK, 0 issue(s), 1 Tirion attempt(s)</small></div><div class="card"><b>date-fns-lib</b><br><div class="bar"><i style="width:52.1%"></i></div><small>score 52.1/100</small><ul><li>p95 latency (ms): <b>13.9</b> <small>[13.6..14.2]</small></li><li>bundle (KB): <b>27.1</b></li><li>heap (MB): <b>11.0</b></li><li>cognitive complexity: <b>8</b></li><li>Sonar issues: <b>7</b></li></ul><br><small>Sonar gate OK, 7 issue(s), 1 Tirion attempt(s)</small></div><div class="card"><b>native-intl</b><br><div class="bar"><i style="width:47.5%"></i></div><small>score 47.5/100</small><ul><li>p95 latency (ms): <b>96.0</b> <small>[93.8..98.1]</small></li><li>bundle (KB): <b>1.5</b></li><li>heap (MB): <b>7.67</b></li><li>cognitive complexity: <b>16.0</b></li><li>Sonar issues: <b>7</b></li></ul><br><small>Sonar gate OK, 7 issue(s), 1 Tirion attempt(s)</small></div></div></section>
+<h2>What went wrong</h2><ul><li>Nothing. Suspicious, but true.</li></ul>
+<h2>Needs you</h2><ul><li>Decide dates yourself: the evidence could not separate the top options (see trade-offs).</li></ul>
+<p class="note">Run day-20261224-2159, 2026-12-24T16:29:19.523Z to 2026-12-24T16:59:51.702Z. Every number on this page comes from evidence.json. Log: D:\Some_stuffs\Night Shift\Spike_Arena\runs\day-20261224-2159.log.</p>
+</main></body></html>
