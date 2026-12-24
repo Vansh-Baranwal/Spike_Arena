@@ -13,3 +13,7 @@ dist/
 .arena/
 worktrees/
 nim-proxy.log
+
+AGENTS.md
+START_HERE.md
+files/
