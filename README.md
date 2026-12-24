@@ -28,9 +28,15 @@ requests in the target repo for a human to approve.
 ### Verdicts
 
 - **WINNER**: top score leads by at least `min_score_margin` points **and** the confidence intervals of the
-  heaviest-weighted metric do not overlap.
+  heaviest-weighted metric do not overlap. Needs at least two qualified options.
+- **ONLY ONE OPTION QUALIFIED**: nothing to compare it with, so it is named but not called a winner.
 - **TOO CLOSE TO CALL**: otherwise. The report lists the trade-offs and what would break the tie.
-- **NO QUALIFIED OPTION**: every contender was disqualified (tests, holdout, tamper, gate). The report says why.
+- **NO QUALIFIED OPTION**: every contender was built and failed a check (tests, holdout, tamper, gate). The report says why.
+- **INCONCLUSIVE**: nothing qualified, and at least one option never got a finished build.
+
+An option is **disqualified** only when a finished implementation failed a check. If the coding agent ran out of time,
+never wrote the code, or a package install or PR step failed, the option is **not tested**: that is no evidence
+against it, and the report says so.
 
 Scores are ratio-to-best (a contender 10% slower than the best scores ~91, not 0), so a small gap stays small.
 A metric that was not measured for every qualified contender is dropped and the weights rescaled, and the report says so.
@@ -51,7 +57,7 @@ npx tsx src/runners/cli/main.ts doctor
 | `arena doctor` | Checks node, git, gh, tirion, SonarQube settings (never prints secrets), the target repo, disk |
 | `arena run decisions/01-validation.spike.yaml --quick` | **Day Mode**: one decision in the foreground, small benchmark budget |
 | `arena night decisions --max-hours 6.5` | **Night Mode**: the durable queue. Starting it again resumes the unfinished run |
-| `arena resume [run-id]` | Resume the latest unfinished run |
+| `arena resume [run-id]` | Resume the latest unfinished run. With an id, also continues a finished run that still has open decisions |
 | `arena report <run-id>` | Regenerate report and ADRs from saved evidence |
 | `node scripts/supervise.mjs decisions --max-hours 6.5` | Night Mode under a supervisor that restarts it after a crash and logs every restart |
 
@@ -75,6 +81,10 @@ different points and assert with call-count fakes that no finished build or batc
 
 ## Fairness rules
 
+Every contender starts from an empty implementation file, with the packages listed for it in the decision file
+(`packages: ["zod@4.6.7"]`) already installed. Code that copies the target's original implementation, or never imports
+the library it is named after, is rejected.
+
 Same interface, same visible and hidden tests, same benchmark scenarios, same prompt skeleton
 (`src/engine/prompt.ts`), same model route and budgets for every contender. Referee artifacts are hashed; a contender
 that edits them fails. Holdout tests are removed from the worktree while Tirion works and restored for judging; their
@@ -89,7 +99,7 @@ src/adapters/   thin, mockable wrappers: Tirion (coding agent), SonarQube Cloud 
 src/engine/     the checkpointed decision pipeline, checks, metrics, atomic store, lock
 src/runners/    Omega crew (workflow) + durable queue + CLI
 scripts/        supervisor; local proxy for NVIDIA NIM models (see below)
-decisions/      six decision files used for the overnight run
+decisions/      nine decision files (packages were pinned after the overnight run)
 ```
 
 The target repo the contenders are built in: [arena-target-sample](https://github.com/Vansh-Baranwal/arena-target-sample)
@@ -100,7 +110,7 @@ The target repo the contenders are built in: [arena-target-sample](https://githu
 Tirion runs on any provider. This project used **Nemotron 3 Ultra on NVIDIA NIM** (free developer tier). Nemotron
 sometimes fills optional tool arguments with placeholder strings such as `"None"`, which Tirion correctly rejects;
 `scripts/nim-proxy.mjs` is a small local OpenAI-compatible proxy that removes those placeholders and retries stalled
-upstream calls. `TIRION_ROUTES` lists fallback models: if a provider refuses a build (quota, credits), the next route
+upstream calls. `TIRION_ROUTES` lists fallback models: if a provider refuses a build (quota, credits, model gone or unreachable), the next route
 is used for that and later builds, and the report records which model built what.
 
 ## Honest limits
@@ -125,7 +135,22 @@ The log was never edited. **Two interruptions, disclosed here:**
    started again by hand and the run resumed at 21:31 (`LOCK_TAKEOVER`, `RESUMED ... restart=2`, half-built worktree
    reset). This is the pull-the-plug behaviour in practice, but it was a human action.
 
-So the log spans 16:03 to past 22:15 (more than 6 hours), but the longest untouched stretch is 16:03 to 19:09.
+So the log spans 16:03 to 23:11 (about 7 hours), but the longest untouched stretch is 16:03 to 19:09.
+
+### Corrections to that run's results
+
+The files in `reports/night-20261223-1603/` are unchanged, but reviewing them turned up errors. Do not rely on its verdicts:
+
+- **cache**: the `quick-lru-lib` contender (PR #5) only changed `package.json`; its code was still the target's original
+  implementation. So `lru-cache` beat that code, not `quick-lru`.
+- **validation**: `zod` was the only option that qualified. It was called a winner without a comparison.
+- **Hand-written and native options** were disqualified for "no changes" because the target already contained such an
+  implementation, so the agent saw nothing to do.
+- **Library options** often could not install their package: Tirion blocks `npm install` unless the command names the
+  allowed registry. Together with slow model responses, this used up the 20-minute limit.
+
+The code now prevents each of these (see "Verdicts" and "Fairness rules"), except slow model responses, which depend on the
+provider. The overnight run has not been repeated since.
 
 ## AI tools used
 

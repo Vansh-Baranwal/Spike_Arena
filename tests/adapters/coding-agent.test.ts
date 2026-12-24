@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FakeCodingAgent } from '../../src/adapters/coding-agent/fake.js';
-import { HARD_KILL_GRACE_SEC, isProviderRefusal, parseResultJson, TirionAgent, tirionArgs } from '../../src/adapters/coding-agent/tirion.js';
+import { agentError, HARD_KILL_GRACE_SEC, isProviderRefusal, parseResultJson, TirionAgent, tirionArgs } from '../../src/adapters/coding-agent/tirion.js';
 import { fakeExec } from '../fixtures/fakes.js';
 
 const SAMPLE = JSON.stringify({
@@ -48,7 +48,19 @@ describe('isProviderRefusal', () => {
     expect(isProviderRefusal(1, 'Google rejected request (RESOURCE_EXHAUSTED)')).toBe(true);
     expect(isProviderRefusal(1, 'HTTP 402 payment required')).toBe(true);
     expect(isProviderRefusal(1, 'tests failed')).toBe(false);
+    expect(isProviderRefusal(1, 'error: provider request failed: HTTP 404 Not Found')).toBe(true);
+    expect(isProviderRefusal(1, 'error: provider request failed: tcp connect error')).toBe(true);
+    expect(isProviderRefusal(1, 'tool: shell, npm view x, failed: 404\nerror: interrupted')).toBe(false);
     expect(isProviderRefusal(0, 'quota')).toBe(false);
+  });
+});
+
+describe('agentError', () => {
+  it('reports why a failed run stopped, and nothing for a good one', () => {
+    expect(agentError(1, 'tirion: failed\nerror: provider request failed: refused\n  next: retry')).toBe('provider request failed: refused');
+    expect(agentError(1, "error: 404 Not Found: Not found for account 'q1g5gKq7SIgYzMXKJ9A7'")).toBe('404 Not Found: Not found for account <hidden>');
+    expect(agentError(0, 'error: ignored')).toBeUndefined();
+    expect(agentError(1, 'no reason')).toBeUndefined();
   });
 });
 

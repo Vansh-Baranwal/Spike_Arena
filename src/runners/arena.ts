@@ -132,7 +132,8 @@ export async function runQueue(cfg: ArenaConfig, opts: RunOptions): Promise<{ ru
   const existing = opts.runId
     ? await new RunStore(cfg.stateRoot, opts.runId).loadRun()
     : await latestUnfinishedRun(cfg.stateRoot, opts.resumeOnly ? undefined : opts.mode);
-  const resuming = existing !== undefined && existing.status !== 'DONE';
+  // a run marked DONE can still be continued by id when some of its decisions never finished
+  const resuming = existing !== undefined && (existing.status !== 'DONE' || (await unfinishedDecisions(existing, new RunStore(cfg.stateRoot, existing.runId))).length > 0);
   if (opts.resumeOnly && !resuming) throw new Error('nothing to resume: no unfinished run found');
   const run: RunRecord = resuming
     ? existing
@@ -158,17 +159,19 @@ export async function runQueue(cfg: ArenaConfig, opts: RunOptions): Promise<{ ru
   try {
     if (resuming) {
       run.restarts += 1;
+      if (run.status !== 'RUNNING') run.windowStartedAt = new Date().toISOString();
+      run.status = 'RUNNING';
       await store.saveRun(run);
       await logResume(run, store, log);
     } else {
       await store.saveRun(run);
       await log.event('arena', `RUN_START run=${run.runId} mode=${run.mode} decisions=${run.decisionFiles.length}${run.options.quick ? ' quick' : ''}`);
     }
-    await processQueue(cfg, run, store, log, opts);
-    run.status = 'DONE';
+    const finished = await processQueue(cfg, run, store, log, opts);
+    run.status = finished ? 'DONE' : 'PAUSED';
     await store.saveRun(run);
     const report = await historian(cfg, run, store, log);
-    await log.event('arena', `RUN_DONE run=${run.runId} report=${report}`);
+    await log.event('arena', `${finished ? 'RUN_DONE' : 'RUN_PAUSED'} run=${run.runId} report=${report}`);
     return { runId: run.runId, report };
   } finally {
     clearInterval(heartbeat);
@@ -207,17 +210,18 @@ function deps(cfg: ArenaConfig, store: RunStore, log: RunLog, quick: boolean, ex
   });
 }
 
-async function processQueue(cfg: ArenaConfig, run: RunRecord, store: RunStore, log: RunLog, opts: RunOptions): Promise<void> {
-  const started = Date.parse(run.createdAt);
+/** Works through the queue. Returns false when --max-hours stopped it with decisions still queued. */
+async function processQueue(cfg: ArenaConfig, run: RunRecord, store: RunStore, log: RunLog, opts: RunOptions): Promise<boolean> {
+  const started = Date.parse(run.windowStartedAt ?? run.createdAt);
   const pipeline = deps(cfg, store, log, run.options.quick, opts.exec ?? realExec, opts.fetch ?? realFetch);
   for (const file of run.decisionFiles) {
+    const decision = await loadDecision(file);
+    if ((await store.loadDecision(decision.id))?.state === 'REPORTED') continue;
     if (opts.maxHours !== undefined && Date.now() - started > opts.maxHours * 3_600_000) {
       await log.event('arena', `STOPPED max-hours=${opts.maxHours} reached; remaining decisions stay queued`);
-      return;
+      return false;
     }
-    const decision = await loadDecision(file);
     const rec = await pipeline.record(decision, file);
-    if (rec.state === 'REPORTED') continue;
     await log.event('arena', `DECISION_START decision=${decision.id} contenders=${decision.contenders.length} steps=${totalSteps(decision)}`);
     const historianForDecision = async (): Promise<string> => {
       const report = await historian(cfg, run, store, log);
@@ -234,15 +238,22 @@ async function processQueue(cfg: ArenaConfig, run: RunRecord, store: RunStore, l
       await log.event('arena', `DECISION_ERROR decision=${decision.id} ${(err as Error).message.slice(0, 300)}`);
     }
   }
+  return true;
 }
 
-async function historian(cfg: ArenaConfig, run: RunRecord, store: RunStore, log: RunLog): Promise<string> {
+/** Decisions of a run that have no verdict yet. */
+async function unfinishedDecisions(run: RunRecord, store: RunStore): Promise<string[]> {
   const unfinished: string[] = [];
   for (const file of run.decisionFiles) {
     const d = await loadDecision(file).catch(() => undefined);
     const rec = d ? await store.loadDecision(d.id) : undefined;
     if (!rec || (rec.state !== 'REPORTED' && rec.state !== 'JUDGED' && rec.state !== 'ADR_WRITTEN')) unfinished.push(d?.id ?? basename(file));
   }
+  return unfinished;
+}
+
+async function historian(cfg: ArenaConfig, run: RunRecord, store: RunStore, log: RunLog): Promise<string> {
+  const unfinished = await unfinishedDecisions(run, store);
   const req: Parameters<typeof writeReports>[0] = {
     reportsDir: cfg.reportsDir,
     runId: run.runId,

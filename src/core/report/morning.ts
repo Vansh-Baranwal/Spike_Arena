@@ -1,5 +1,5 @@
 import type { Evidence } from './evidence.js';
-import { fmt, heaviest, label, limitsFor, margin, ranked, scoreOf, totalAttempts, totalCost, verdictLabel } from './format.js';
+import { cell, fmt, heaviest, label, limitsFor, margin, outLabel, ranked, scoreOf, totalAttempts, totalCost, verdictLabel } from './format.js';
 
 export interface Incident {
   at: string;
@@ -28,6 +28,8 @@ export function headline(input: MorningInput): string {
     `${count('TOO_CLOSE_TO_CALL')} too close to call`,
     `${count('NO_QUALIFIED_OPTION')} with no qualified option`,
   ];
+  if (count('UNCONTESTED')) parts.push(`${count('UNCONTESTED')} with only one option left`);
+  if (count('INCONCLUSIVE')) parts.push(`${count('INCONCLUSIVE')} inconclusive`);
   const unfinished = input.unfinished.length ? `, ${input.unfinished.length} unfinished` : '';
   return `Good morning. ${plural(input.evidences.length, 'decision')} tested overnight: ${parts.join(', ')}${unfinished}.`;
 }
@@ -36,7 +38,10 @@ export function headline(input: MorningInput): string {
 export function mvp(input: MorningInput): string | undefined {
   const wins = input.evidences
     .filter((e) => e.verdict.kind === 'WINNER' && e.verdict.winner)
-    .map((e) => ({ e, m: margin(e) ?? 0 }))
+    .flatMap((e) => {
+      const m = margin(e);
+      return m === undefined ? [] : [{ e, m }];
+    })
     .sort((a, b) => b.m - a.m);
   const top = wins[0];
   if (!top) return undefined;
@@ -57,17 +62,21 @@ export function upset(input: MorningInput): string | undefined {
   return `Hardest fight: ${s.c.id} (${s.e.decision.id}) needed ${s.c.attempts.length} Tirion attempts${s.c.qualified ? ' and made it' : ' and still did not qualify'}.`;
 }
 
+function statusOf(e: Evidence, c: Evidence['contenders'][number]): string {
+  if (!c.qualified) return cell(outLabel(c));
+  return c.id === e.verdict.winner ? 'winner' : 'qualified';
+}
+
 function bracketLines(e: Evidence): string[] {
   const lines = [`### ${e.decision.id}: ${e.decision.question}`, '', `Verdict: **${verdictLabel(e.verdict.kind)}**${e.verdict.winner ? ` (${e.verdict.winner})` : ''}`, ''];
   lines.push('| Option | Status | Score | ' + e.scoring.usedCriteria.map((c) => label(c.metric)).join(' | ') + ' |');
   lines.push('|---|---|---|' + e.scoring.usedCriteria.map(() => '---').join('|') + '|');
   for (const c of ranked(e)) {
-    const status = c.qualified ? (c.id === e.verdict.winner ? 'winner' : 'qualified') : `DQ: ${c.disqualifiedReason ?? ''}`;
     const cells = e.scoring.usedCriteria.map((cr) => {
       const ci = c.ci[cr.metric];
       return `${fmt(c.metrics[cr.metric])}${ci ? ` (${fmt(ci.low)}-${fmt(ci.high)})` : ''}`;
     });
-    lines.push(`| ${c.id} | ${status} | ${c.qualified ? fmt(scoreOf(e, c.id)) : '-'} | ${cells.join(' | ')} |`);
+    lines.push(`| ${c.id} | ${statusOf(e, c)} | ${scoreOf(e, c.id) === undefined ? '-' : fmt(scoreOf(e, c.id))} | ${cells.join(' | ')} |`);
   }
   lines.push('');
   return lines;
@@ -86,21 +95,30 @@ export function wentWrong(input: MorningInput): string[] {
   return lines.length ? lines : ['- Nothing. Suspicious, but true.'];
 }
 
+function pullRequestOf(e: Evidence, id: string, base: string | undefined): string {
+  const c = e.contenders.find((x) => x.id === id);
+  if (!c?.pullRequest) return c?.branch ?? 'branch not pushed';
+  return base ? `${base}/pull/${c.pullRequest}` : `PR #${c.pullRequest}`;
+}
+
 export function needsYou(input: MorningInput): string[] {
   const lines: string[] = [];
   const base = input.targetRepoUrl?.replace(/\.git$/, '');
   for (const e of input.evidences) {
     if (e.verdict.kind === 'WINNER' && e.verdict.winner) {
-      const c = e.contenders.find((x) => x.id === e.verdict.winner);
-      const pr = c?.pullRequest ? (base ? `${base}/pull/${c.pullRequest}` : `PR #${c.pullRequest}`) : c?.branch;
-      lines.push(`- Review and approve ${e.verdict.winner} for ${e.decision.id}: ${pr ?? 'branch not pushed'}. Nothing was merged.`);
+      lines.push(`- Review and approve ${e.verdict.winner} for ${e.decision.id}: ${pullRequestOf(e, e.verdict.winner, base)}. Nothing was merged.`);
+    } else if (e.verdict.kind === 'UNCONTESTED' && e.verdict.candidate) {
+      lines.push(`- ${e.decision.id}: only ${e.verdict.candidate} qualified (${pullRequestOf(e, e.verdict.candidate, base)}). Accept it as it is, or fix the other options and run again.`);
     } else if (e.verdict.kind === 'TOO_CLOSE_TO_CALL') {
       lines.push(`- Decide ${e.decision.id} yourself: the evidence could not separate the top options (see trade-offs).`);
+    } else if (e.verdict.kind === 'INCONCLUSIVE') {
+      const ids = e.contenders.filter((c) => c.untested).map((c) => c.id);
+      lines.push(`- ${e.decision.id} is still open: ${ids.join(', ')} never got a finished build. Check the model and the time limit, then run it again.`);
     } else {
       lines.push(`- ${e.decision.id} needs a better brief or a bigger budget: no option qualified.`);
     }
   }
-  for (const u of input.unfinished) lines.push(`- ${u} did not finish; run \`arena resume\` to continue it.`);
+  for (const u of input.unfinished) lines.push(`- ${u} did not finish; run \`arena resume ${input.runId}\` to continue it.`);
   return lines;
 }
 
@@ -124,6 +142,7 @@ function receipts(input: MorningInput): string[] {
 /** The morning report in Markdown. Every number comes from evidence.json or the run log. */
 export function renderMorningMarkdown(input: MorningInput): string {
   const winners = input.evidences.filter((e) => e.verdict.kind === 'WINNER');
+  const uncontested = input.evidences.filter((e) => e.verdict.kind === 'UNCONTESTED');
   const close = input.evidences.filter((e) => e.verdict.kind === 'TOO_CLOSE_TO_CALL');
   const extras = [mvp(input), upset(input)].filter((x): x is string => x !== undefined);
   return [
@@ -142,6 +161,9 @@ export function renderMorningMarkdown(input: MorningInput): string {
       ? winners.map((e) => `- **${e.decision.id}**: ${e.verdict.winner}. ${e.verdict.reasons.join('; ')}. ADR: reports/${e.runId}/adr/ADR-${e.decision.id}.md`)
       : ['- None tonight. No winner was declared without evidence.']),
     '',
+    ...(uncontested.length
+      ? ['## Only one option qualified', '', ...uncontested.map((e) => `- **${e.decision.id}**: ${e.verdict.reasons.join('; ')}. This is not a win.`), '']
+      : []),
     '## Too close to call',
     '',
     ...(close.length

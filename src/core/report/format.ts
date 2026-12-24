@@ -26,7 +26,8 @@ export function scoreOf(e: Evidence, id: string): number | undefined {
 }
 
 export function ranked(e: Evidence): ContenderEvidence[] {
-  return [...e.contenders].sort((a, b) => (scoreOf(e, b.id) ?? -1) - (scoreOf(e, a.id) ?? -1));
+  const key = (c: ContenderEvidence): number => scoreOf(e, c.id) ?? (c.qualified ? -1 : -2);
+  return [...e.contenders].sort((a, b) => key(b) - key(a));
 }
 
 /** Margin in points between #1 and #2, when at least two contenders were scored. */
@@ -48,9 +49,25 @@ export function heaviest(e: Evidence): string | undefined {
 }
 
 export function verdictLabel(kind: Evidence['verdict']['kind']): string {
-  if (kind === 'WINNER') return 'WINNER';
-  if (kind === 'TOO_CLOSE_TO_CALL') return 'TOO CLOSE TO CALL';
-  return 'NO QUALIFIED OPTION';
+  return VERDICT_LABELS[kind];
+}
+
+const VERDICT_LABELS: Record<Evidence['verdict']['kind'], string> = {
+  WINNER: 'WINNER',
+  UNCONTESTED: 'ONLY ONE OPTION QUALIFIED',
+  TOO_CLOSE_TO_CALL: 'TOO CLOSE TO CALL',
+  NO_QUALIFIED_OPTION: 'NO QUALIFIED OPTION',
+  INCONCLUSIVE: 'INCONCLUSIVE',
+};
+
+/** Why an option is out: it failed on its merits, or it was never tested. */
+export function outLabel(c: ContenderEvidence): string {
+  return `${c.untested ? 'Not tested' : 'Disqualified'}: ${c.disqualifiedReason ?? 'did not qualify'}`;
+}
+
+/** Makes free text safe inside a Markdown table cell. */
+export function cell(text: string): string {
+  return text.replace(/\s*\r?\n\s*/g, ' ').replace(/\|/g, '\\|');
 }
 
 /** Honest limits of each benchmark seam. */

@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Evidence } from '../../src/core/report/evidence.js';
 import { benchPlan, isQualifiedState, normaliseEol, totalSteps } from '../../src/engine/pipeline.js';
-import { decision, harness, runAll } from '../fixtures/pipeline.js';
+import { usesPackages } from '../../src/engine/workspace.js';
+import { BASE, decision, harness, runAll } from '../fixtures/pipeline.js';
 
 describe('DecisionPipeline', () => {
   it('runs referee -> contenders -> benchmark -> verdict and writes evidence', async () => {
@@ -142,9 +143,70 @@ describe('DecisionPipeline', () => {
     const c = (await h.store.loadDecision('validation'))?.contenders.fast;
     expect(c?.state).toBe('DISQUALIFIED');
     expect(c?.builds[0]?.checks.changed?.ok).toBe(false);
-    expect(c?.disqualifiedReason).toContain('No changes: src/validation/impl.ts is still the baseline implementation');
-    expect(h.agent.calls[1]?.prompt).toContain('Replace it with your option (Use the fast library.)');
+    expect(c?.untested).toBe(true);
+    expect(c?.disqualifiedReason).toContain('no finished implementation after 2 attempt(s): No implementation: src/validation/impl.ts');
+    expect(h.agent.calls[1]?.prompt).toContain('Write your option in it (Use the fast library.)');
+    expect((await h.store.loadDecision('validation'))?.verdict?.kind).toBe('INCONCLUSIVE');
+    expect(h.log.lines.some((l) => l.includes('contender=fast NOT_TESTED'))).toBe(true);
     expect(h.git.prs).toHaveLength(0);
+  });
+
+  it('names the real cause when the coding agent could not reach its model', async () => {
+    const h = await harness({ agentScript: async () => ({ exitCode: 1, error: 'provider request failed: connection refused' }) });
+    await runAll(h, decision({ contenders: [{ id: 'fast', brief: 'b' }] }));
+    const rec = await h.store.loadDecision('validation');
+    expect(rec?.contenders.fast?.disqualifiedReason).toContain('coding agent stopped: provider request failed: connection refused');
+    expect(h.log.lines.some((l) => l.includes('BUILD_FAILED coding agent stopped: provider request failed'))).toBe(true);
+  });
+
+  it('starts every contender from an empty file, and rejects a copy of the original', async () => {
+    const seen: string[] = [];
+    const h = await harness({
+      agentScript: async (task) => {
+        seen.push(await readFile(join(task.worktree, 'src/validation/impl.ts'), 'utf8'));
+        await h.git.write(task.worktree, 'src/validation/impl.ts', task.attempt === 1 ? BASE['src/validation/impl.ts'] ?? '' : 'export const v = 7;\n');
+        return {};
+      },
+    });
+    await runAll(h, decision({ contenders: [{ id: 'fast', brief: 'b' }] }));
+    const c = (await h.store.loadDecision('validation'))?.contenders.fast;
+    expect(seen[0]).toContain('Not implemented yet');
+    expect(seen[0]).not.toContain('export const v');
+    expect(c?.builds[0]?.failure).toContain('copy of the original file');
+    expect(c?.state).toBe('DONE');
+  });
+
+  it('rejects code that never imports the library it is named after', async () => {
+    const h = await harness();
+    await runAll(h, decision({ contenders: [{ id: 'fast', brief: 'b', packages: ['quick-lru@8.0.0'] }] }));
+    const rec = await h.store.loadDecision('validation');
+    expect(rec?.contenders.fast?.builds[0]?.failure).toContain('imports none of quick-lru@8.0.0');
+    expect(rec?.verdict?.kind).toBe('INCONCLUSIVE');
+    expect(h.git.prs).toHaveLength(0);
+  });
+
+  it('installs the option packages once, before the coding agent starts', async () => {
+    const h = await harness({
+      agentScript: async (task) => {
+        await h.git.write(task.worktree, 'src/validation/impl.ts', "import { z } from 'zod';\nexport const v = z;\n");
+        return {};
+      },
+      gateScript: (_r, i) => (i === 0 ? { status: 'ERROR' } : {}),
+    });
+    await runAll(h, decision({ contenders: [{ id: 'fast', brief: 'b', packages: ['zod@4.0.0'] }] }));
+    const installs = h.exec.calls.filter((x) => x.args.includes('--save-exact'));
+    expect(installs.map((x) => x.args)).toEqual([['install', '--no-audit', '--no-fund', '--save-exact', 'zod@4.0.0']]);
+    expect(h.agent.callCount).toBe(2);
+    expect(h.agent.calls[0]?.prompt).toContain('Already installed for you: zod@4.0.0');
+  });
+
+  it('blames the environment, not the option, when packages cannot be installed', async () => {
+    const h = await harness({ execFail: (_c, args) => args.includes('--save-exact') });
+    await runAll(h, decision({ contenders: [{ id: 'fast', brief: 'b', packages: ['nope@1.0.0'] }] }));
+    const rec = await h.store.loadDecision('validation');
+    expect(rec?.contenders.fast?.untested).toBe(true);
+    expect(rec?.verdict?.kind).toBe('INCONCLUSIVE');
+    expect(h.agent.callCount).toBe(0);
   });
 
   it('catches an unchanged implementation when resuming at the gate', async () => {
@@ -159,7 +221,7 @@ describe('DecisionPipeline', () => {
     c.attempt = 1;
     c.builds.push({ attempt: 1, exitCode: 0, timedOut: false, durationMs: 1, model: 'm', outcome: 'completed', checks: {} });
     await h.pipeline.contender(d, rec, 'fast');
-    expect(c.builds[0]?.failure).toContain('No changes');
+    expect(c.builds[0]?.failure).toContain('No implementation');
     expect(c.state).toBe('GATE_PASSED'); // the retry changed the file and qualified
     expect(h.agent.callCount).toBe(1);
   });
@@ -201,6 +263,14 @@ describe('DecisionPipeline', () => {
 });
 
 describe('pipeline helpers', () => {
+  it('recognises imports of scoped packages, subpaths and ignores type packages', () => {
+    expect(usesPackages("import { tz } from '@date-fns/tz';", ['date-fns@4.4.0', '@date-fns/tz@1.5.0'])).toBe(true);
+    expect(usesPackages("import utc from 'dayjs/plugin/utc.js';", ['dayjs@1.11.23'])).toBe(true);
+    expect(usesPackages("import x from 'dayjs-other';", ['dayjs'])).toBe(false);
+    expect(usesPackages("// uses luxon\nimport t from './index.js';", ['luxon@3.7.2', '@types/luxon@3.7.6'])).toBe(false);
+    expect(usesPackages('export const v = 1;', [])).toBe(true);
+  });
+
   it('plans quick and full benchmarks', () => {
     expect(benchPlan(decision(), true)).toEqual({ batchRuns: 20, minRuns: 40, maxRuns: 100, warmup: 2 });
     expect(benchPlan(decision(), false)).toEqual({ batchRuns: 50, minRuns: 40, maxRuns: 60, warmup: 2 });

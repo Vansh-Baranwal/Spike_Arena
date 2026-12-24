@@ -9,8 +9,10 @@ target:
 contenders:
   - id: luxon-lib
     brief: "Implement the interface using the luxon library."
+    packages: ["luxon@3.7.2", "@types/luxon@3.7.6"]
   - id: date-fns-tz-lib
     brief: "Implement the interface using date-fns together with date-fns-tz."
+    packages: ["date-fns@4.4.0", "date-fns-tz@3.2.0"]
   - id: intl-cached-native
     brief: "Implement the interface with built-in Intl only, caching one Intl.DateTimeFormat per (pattern, time zone)."
 benchmark:

@@ -17,6 +17,8 @@ export interface DisqualifiedContender {
   id: string;
   qualified: false;
   disqualifiedReason: string;
+  /** No finished implementation was ever judged, so this says nothing about the option itself. */
+  untested?: boolean;
   metrics?: Record<string, number>;
   ci?: Record<string, { low: number; high: number }>;
 }
@@ -54,8 +56,14 @@ export interface ScoreBreakdown {
  * Verdict result.
  */
 export interface VerdictResult {
-  kind: 'WINNER' | 'TOO_CLOSE_TO_CALL' | 'NO_QUALIFIED_OPTION';
+  /**
+   * UNCONTESTED: one option qualified, so there was nothing to compare it with.
+   * INCONCLUSIVE: nothing qualified, and at least one option was never actually tested.
+   */
+  kind: 'WINNER' | 'UNCONTESTED' | 'TOO_CLOSE_TO_CALL' | 'NO_QUALIFIED_OPTION' | 'INCONCLUSIVE';
   winner?: string;
+  /** The only qualified option of an UNCONTESTED decision. */
+  candidate?: string;
   scores: ScoreBreakdown[];
   reasons: string[];
 }
@@ -64,6 +72,14 @@ export interface VerdictResult {
  * Determines the verdict based on scores and confidence intervals.
  */
 export function decide(input: VerdictInput): VerdictResult {
+  const result = compare(input);
+  const untested = input.contenders.filter((c) => !c.qualified && c.untested).map((c) => c.id);
+  // the reader must know when the comparison is missing options
+  if (untested.length > 0 && result.scores.length > 0) result.reasons.push(`not compared, never built: ${untested.join(', ')}`);
+  return result;
+}
+
+function compare(input: VerdictInput): VerdictResult {
   const { criteria, contenders, minScoreMargin } = input;
   
   // Separate qualified and disqualified contenders
@@ -73,24 +89,23 @@ export function decide(input: VerdictInput): VerdictResult {
   // No qualified contenders
   if (qualified.length === 0) {
     return {
-      kind: 'NO_QUALIFIED_OPTION',
+      kind: disqualified.some(d => d.untested) ? 'INCONCLUSIVE' : 'NO_QUALIFIED_OPTION',
       scores: [],
       reasons: disqualified.map(d => `${d.id}: ${d.disqualifiedReason}`),
     };
   }
   
-  // Only one qualified contender
+  // Only one qualified contender: nothing to compare it with, so it is not a winner
   if (qualified.length === 1) {
     const contender = qualified[0]!;
     return {
-      kind: 'WINNER',
-      winner: contender.id,
-      scores: [{
-        id: contender.id,
-        total: 100,
-        perMetric: Object.fromEntries(criteria.map(c => [c.metric, 100])),
-      }],
-      reasons: ['only qualified option'],
+      kind: 'UNCONTESTED',
+      candidate: contender.id,
+      scores: [],
+      reasons: [
+        `${contender.id} is the only qualified option, so it was not compared with anything`,
+        ...disqualified.map(d => `${d.id}: ${d.disqualifiedReason}`),
+      ],
     };
   }
   

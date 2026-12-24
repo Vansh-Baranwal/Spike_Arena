@@ -9,10 +9,13 @@ target:
 contenders:
   - id: dayjs-tz-lib
     brief: "Implement the interface using dayjs with its utc and timezone plugins."
+    packages: ["dayjs@1.11.23"]
   - id: moment-tz-lib
     brief: "Implement the interface using moment-timezone."
+    packages: ["moment-timezone@0.6.6"]
   - id: temporal-polyfill
     brief: "Implement the interface using the @js-temporal/polyfill Temporal API."
+    packages: ["@js-temporal/polyfill@0.5.1"]
 benchmark:
   scenarios: [format_many, parse_many, timezone_conversion]
   warmup_runs: 20

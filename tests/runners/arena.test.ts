@@ -112,7 +112,7 @@ describe('Omega crew', () => {
       if (id === 'slow' && boom) throw new Error('SIMULATED_CRASH');
       return original(dd, rr, id);
     };
-    const ctx = { decision: d, rec, pipeline: h.pipeline, log: h.log, stateDir: h.store.dir, historian: async () => 'r' };
+    const ctx = { decision: d, rec, pipeline: h.pipeline, log: h.log, stateDir: h.store.dir, historian: async () => 'r', retryBackoffMs: 10 };
     const crashed = await runCrew(ctx).catch((e: Error) => ({ status: `threw ${e.message}` }));
     expect(crashed.status).not.toBe('succeeded');
     boom = false;

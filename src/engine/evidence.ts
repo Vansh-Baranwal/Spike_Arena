@@ -24,6 +24,7 @@ export function toContenderEvidence(brief: string, c: ContenderRecord, m: Conten
     benchErrors: c.benchErrors,
   };
   if (c.disqualifiedReason) ev.disqualifiedReason = c.disqualifiedReason;
+  if (c.untested) ev.untested = true;
   if (c.pr) ev.pullRequest = c.pr;
   if (c.commitSha) ev.commitSha = c.commitSha;
   if (c.gate) {

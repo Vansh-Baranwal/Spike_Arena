@@ -9,8 +9,10 @@ target:
 contenders:
   - id: arktype
     brief: "Implement the interface using the arktype library."
+    packages: ["arktype@3.0.11"]
   - id: typebox
     brief: "Implement the interface using @sinclair/typebox with its compiled TypeCompiler checker."
+    packages: ["@sinclair/typebox@0.34.52"]
   - id: guard-handrolled
     brief: "Implement the interface with small hand-written type guards, no runtime dependencies."
 benchmark:

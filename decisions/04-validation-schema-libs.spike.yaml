@@ -9,10 +9,13 @@ target:
 contenders:
   - id: superstruct
     brief: "Implement the interface using the superstruct library."
+    packages: ["superstruct@2.0.2"]
   - id: yup
     brief: "Implement the interface using the yup library."
+    packages: ["yup@1.7.1"]
   - id: ajv
     brief: "Implement the interface using the ajv library with a JSON Schema."
+    packages: ["ajv@8.20.0", "ajv-formats@3.0.1"]
 benchmark:
   scenarios: [valid_small, valid_large, invalid_many_errors]
   warmup_runs: 20

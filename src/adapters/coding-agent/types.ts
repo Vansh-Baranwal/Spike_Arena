@@ -21,6 +21,8 @@ export interface BuildResult {
   inputTokens?: number;
   outputTokens?: number;
   costUsd?: number;
+  /** Why the agent itself stopped early (model unreachable, time limit), when it says so. */
+  error?: string;
   toolCalls?: number;
   stdoutPath: string;
   stderrPath: string;

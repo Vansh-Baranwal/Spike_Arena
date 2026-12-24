@@ -11,7 +11,10 @@ export interface RunRecord {
   mode: 'day' | 'night';
   createdAt: string;
   decisionFiles: string[];
-  status: 'RUNNING' | 'DONE';
+  /** PAUSED: stopped by --max-hours with decisions still queued. */
+  status: 'RUNNING' | 'PAUSED' | 'DONE';
+  /** When the current --max-hours budget started; a paused run gets a new one when it continues. */
+  windowStartedAt?: string;
   /** How many times this run was started again after a stop. */
   restarts: number;
   options: { quick: boolean };
@@ -30,6 +33,8 @@ export interface BuildEntry {
   durationMs: number;
   model: string;
   outcome: string;
+  /** Why the coding agent itself stopped early, when it says so. */
+  agentError?: string;
   costUsd?: number;
   inputTokens?: number;
   outputTokens?: number;
@@ -50,6 +55,10 @@ export interface ContenderRecord {
   gate?: GateResult;
   bundleKb?: number;
   disqualifiedReason?: string;
+  /** Out of the race without a finished implementation ever being judged. */
+  untested?: boolean;
+  /** The option's packages are installed in the worktree. */
+  depsReady?: boolean;
   benchBatchesDone: Record<string, number>;
   benchErrors: string[];
 }

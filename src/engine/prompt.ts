@@ -30,6 +30,7 @@ export function buildContenderPrompt(decision: Decision, contenderId: string, re
   const contender = decision.contenders.find((c) => c.id === contenderId);
   if (!contender) throw new Error(`unknown contender ${contenderId} in decision ${decision.id}`);
   const seam = seamOf(decision);
+  const packages = contender.packages ?? [];
   const lines = [
     'You are implementing ONE option for an engineering decision, inside this git worktree only.',
     `Decision: ${decision.question}`,
@@ -37,8 +38,13 @@ export function buildContenderPrompt(decision: Decision, contenderId: string, re
     'Rules:',
     `- Implement the interface in ${seam.interfaceFile} so that ALL tests in ${decision.target.contract_tests} pass.`,
     `- Put your implementation in ${seam.implFile}. That file (and package.json/package-lock.json for dependencies) is all you may change.`,
+    `- ${seam.implFile} is an empty placeholder right now. Replace all of it; this task always requires writing code.`,
     '- Do NOT edit the interface file, the contract tests, the holdout tests or anything under bench/.',
-    '- Do NOT add dependencies other than the ones your option requires. Pin exact versions.',
+    packages.length > 0
+      ? `- Already installed for you: ${packages.join(', ')}. Do not run npm install.`
+      : '- All project dependencies are already installed.',
+    '- Do NOT add dependencies other than the ones your option requires. If one is really missing, pin it and name the registry:',
+    '  npm install --save-exact <name>@<version> --registry=https://registry.npmjs.org (any other form is blocked).',
     '- Write clean, maintainable TypeScript. Code is checked by SonarQube; avoid code smells, duplication and',
     '  security hotspots. Keep functions small.',
     '- Run the tests (npx vitest run tests) and the typecheck (npx tsc --noEmit) before you finish. Fix failures yourself.',

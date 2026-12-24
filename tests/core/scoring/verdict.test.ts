@@ -24,15 +24,36 @@ describe('decide', () => {
     expect(result.reasons).toContain('b: Tests failed');
   });
 
-  it('returns WINNER with single qualified contender', () => {
+  it('does not crown the only qualified contender', () => {
     const contenders = [
       { id: 'a', qualified: true as const, metrics: { p95_latency_ms: 100, heap_mb: 50, bundle_kb: 200, cognitive_complexity: 10, sonar_issues: 0 } },
       { id: 'b', qualified: false as const, disqualifiedReason: 'Build failed' },
     ];
     const result = decide({ criteria, contenders, minScoreMargin });
-    expect(result.kind).toBe('WINNER');
-    expect(result.winner).toBe('a');
-    expect(result.reasons).toContain('only qualified option');
+    expect(result.kind).toBe('UNCONTESTED');
+    expect(result.winner).toBeUndefined();
+    expect(result.candidate).toBe('a');
+    expect(result.scores).toEqual([]);
+    expect(result.reasons[0]).toContain('a is the only qualified option');
+    expect(result.reasons).toContain('b: Build failed');
+  });
+
+  it('is INCONCLUSIVE when nothing qualified and an option was never tested', () => {
+    const contenders = [
+      { id: 'a', qualified: false as const, disqualifiedReason: 'no finished implementation', untested: true },
+      { id: 'b', qualified: false as const, disqualifiedReason: 'Tests failed' },
+    ];
+    expect(decide({ criteria, contenders, minScoreMargin }).kind).toBe('INCONCLUSIVE');
+  });
+
+  it('says which options are missing from a comparison', () => {
+    const m = { p95_latency_ms: 100, heap_mb: 50, bundle_kb: 200, cognitive_complexity: 10, sonar_issues: 0 };
+    const contenders = [
+      { id: 'a', qualified: true as const, metrics: m },
+      { id: 'b', qualified: true as const, metrics: m },
+      { id: 'c', qualified: false as const, disqualifiedReason: 'timeout', untested: true },
+    ];
+    expect(decide({ criteria, contenders, minScoreMargin }).reasons.at(-1)).toBe('not compared, never built: c');
   });
 
   it('returns WINNER when top leads by margin and CIs separate', () => {

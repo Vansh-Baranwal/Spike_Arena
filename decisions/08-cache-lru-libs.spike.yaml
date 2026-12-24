@@ -9,10 +9,13 @@ target:
 contenders:
   - id: lru-cache-lib
     brief: "Implement the interface using the lru-cache library."
+    packages: ["lru-cache@11.6.6"]
   - id: quick-lru-lib
     brief: "Implement the interface using the quick-lru library."
+    packages: ["quick-lru@8.0.0"]
   - id: flru-lib
     brief: "Implement the interface using the flru library."
+    packages: ["flru@1.0.2"]
 benchmark:
   scenarios: [read_heavy, write_heavy, mixed_eviction_pressure]
   warmup_runs: 20

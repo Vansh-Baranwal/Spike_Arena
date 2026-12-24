@@ -9,8 +9,10 @@ target:
 contenders:
   - id: lru-cache-lib
     brief: "Implement the interface using the lru-cache library."
+    packages: ["lru-cache@11.6.6"]
   - id: quick-lru-lib
     brief: "Implement the interface using the quick-lru library."
+    packages: ["quick-lru@8.0.0"]
   - id: map-handrolled
     brief: "Implement an LRU cache with a Map and no runtime dependencies."
 benchmark:

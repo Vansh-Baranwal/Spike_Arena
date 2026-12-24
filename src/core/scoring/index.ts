@@ -3,6 +3,9 @@ export type { BootstrapConfig, BootstrapCIResult } from './stats.js';
 
 export { normalise } from './normalise.js';
 
+export { attemptOutcome, neverTested } from './outcome.js';
+export type { AttemptFacts, AttemptOutcome } from './outcome.js';
+
 export { decide } from './verdict.js';
 export type { 
   VerdictInput, 

@@ -26,9 +26,21 @@ export const HARD_KILL_GRACE_SEC = 60;
 
 const PROVIDER_REFUSAL = /RESOURCE_EXHAUSTED|quota|insufficient[_ ]credits|credit balance|payment required|\b402\b|rate.?limit/i;
 
-/** True when a failed run was refused by the model provider rather than failing on the task. */
+/** Checked only against Tirion's own final error line: tool output may contain a 404 of its own. */
+const PROVIDER_GONE = /\b404\b|not found for account|connect error|connection refused/i;
+
+/** True when a failed run was refused by the model provider (or never reached it) rather than failing on the task. */
 export function isProviderRefusal(exitCode: number, stderr: string): boolean {
-  return exitCode !== 0 && PROVIDER_REFUSAL.test(stderr);
+  if (exitCode === 0) return false;
+  return PROVIDER_REFUSAL.test(stderr) || PROVIDER_GONE.test(agentError(exitCode, stderr) ?? '');
+}
+
+/** The last "error: ..." line Tirion printed, when the run failed. */
+export function agentError(exitCode: number, stderr: string): string | undefined {
+  if (exitCode === 0) return undefined;
+  const line = stderr.split(/\r?\n/).filter((l) => l.startsWith('error: ')).at(-1);
+  // this text ends up in committed logs and reports, so provider account ids are masked
+  return line?.slice('error: '.length).replace(/\b(account|org|organization|project)(\s+|=|: ?)['"]?[\w-]{12,}['"]?/gi, '$1 <hidden>').trim().slice(0, 300);
 }
 
 /** Builds the exact headless Tirion command line (see docs/DECISIONS_LOG.md for the flags). */
@@ -137,6 +149,8 @@ export class TirionAgent implements CodingAgent {
       stdoutPath,
       stderrPath,
     };
+    const error = agentError(res.code, res.stderr);
+    if (error) build.error = error;
     return { build, stderrText: res.stderr };
   }
 }

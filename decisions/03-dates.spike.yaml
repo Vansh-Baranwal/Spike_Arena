@@ -9,8 +9,10 @@ target:
 contenders:
   - id: date-fns-lib
     brief: "Implement the interface using the date-fns library."
+    packages: ["date-fns@4.4.0", "@date-fns/tz@1.5.0"]
   - id: dayjs-lib
     brief: "Implement the interface using the dayjs library."
+    packages: ["dayjs@1.11.23"]
   - id: native-intl
     brief: "Implement the interface using only built-in Intl and Date, no dependencies."
 benchmark:

@@ -9,6 +9,7 @@ import { gateFeedback, type QualityGate } from '../adapters/quality-gate/types.j
 import { freezeArtifacts, verifyFrozen } from '../core/freeze/freeze.js';
 import type { Evidence } from '../core/report/evidence.js';
 import type { Decision } from '../core/schema/decision.js';
+import { neverTested, type AttemptFacts } from '../core/scoring/outcome.js';
 import { decide, type ContenderInput } from '../core/scoring/verdict.js';
 import { transitionContender, transitionDecision, type ContenderEvent, type DecisionEvent } from '../core/state/machine.js';
 import { BUILD_CHECKS, HOLDOUT_CHECK, holdoutFeedback, runCheck } from './checks.js';
@@ -17,6 +18,7 @@ import { ciWidthPct, computeMetrics, groupByScenario, metricValue, p95Interval, 
 import { buildContenderPrompt, seamOf } from './prompt.js';
 import { writeJsonAtomic } from './store/atomic.js';
 import type { BuildEntry, CheckResult, ContenderRecord, DecisionRecord, RunStore } from './store/run-store.js';
+import { blankImpl, installDependencies, usesPackages, writeBlankImpl } from './workspace.js';
 
 export interface RunLog {
   event(component: string, message: string): Promise<void>;
@@ -177,12 +179,16 @@ export class DecisionPipeline {
     const { git } = this.deps;
     await git.createWorktree(this.repoDir(decision), decision.target.base_ref, c.branch, c.worktree);
     if (c.state === 'QUEUED') {
+      await writeBlankImpl(c.worktree, seamOf(decision));
       await this.move(rec, c, { type: 'WORKTREE_READY' }, decision.budgets.tirion_max_attempts);
       return;
     }
     if (c.state === 'BUILDING' && (await git.isDirty(c.worktree))) {
       // crashed mid-build: throw away the half-written attempt in THIS worktree only, then redo it
       await git.resetWorktree(c.worktree, decision.target.base_ref);
+      await writeBlankImpl(c.worktree, seamOf(decision));
+      c.depsReady = false;
+      await this.deps.store.saveDecision(rec);
       await this.deps.log.event('contender', `decision=${decision.id} contender=${c.id} attempt=${c.attempt} worktree reset after interrupted build`);
     }
   }
@@ -191,7 +197,25 @@ export class DecisionPipeline {
     return c.builds.at(-1)?.failure;
   }
 
+  /** Installs the option's packages once. A failure costs an attempt but no coding-agent time. */
+  private async dependenciesReady(decision: Decision, rec: DecisionRecord, c: ContenderRecord): Promise<boolean> {
+    if (c.depsReady) return true;
+    const packages = decision.contenders.find((x) => x.id === c.id)?.packages ?? [];
+    const res = await installDependencies(this.deps.exec, c.worktree, packages, this.deps.sandboxEnv);
+    if (res.ok) {
+      c.depsReady = true;
+      await this.deps.store.saveDecision(rec);
+      return true;
+    }
+    const entry: BuildEntry = { attempt: c.attempt, exitCode: 1, timedOut: false, durationMs: 0, model: 'none', outcome: 'not started', checks: { dependencies: res } };
+    c.builds.push(entry);
+    const event = this.fail(`decision=${decision.id} contender=${c.id}`, entry, 'BUILD_FAILED', c.attempt, `dependency install failed:\n${res.output}`);
+    await this.settle(decision, rec, c, entry, event);
+    return false;
+  }
+
   private async attempt(decision: Decision, rec: DecisionRecord, c: ContenderRecord, k: number): Promise<void> {
+    if (!(await this.dependenciesReady(decision, rec, c))) return;
     const max = decision.budgets.tirion_max_attempts;
     const prompt = buildContenderPrompt(decision, c.id, this.lastFailure(c));
     await rm(join(c.worktree, 'holdout'), { recursive: true, force: true }); // hidden from the contender
@@ -217,6 +241,7 @@ export class DecisionPipeline {
       outcome: build.outcome,
       checks: {},
     };
+    if (build.error) entry.agentError = build.error;
     if (build.costUsd !== undefined) entry.costUsd = build.costUsd;
     if (build.inputTokens !== undefined) entry.inputTokens = build.inputTokens;
     if (build.outputTokens !== undefined) entry.outputTokens = build.outputTokens;
@@ -230,9 +255,11 @@ export class DecisionPipeline {
   private async settle(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, event: ContenderEvent): Promise<void> {
     await this.move(rec, c, event, decision.budgets.tirion_max_attempts);
     if ('error' in event && readState(c) === 'DISQUALIFIED') {
-      c.disqualifiedReason = `failed ${event.type.replace('_FAILED', '').toLowerCase()} after ${c.attempt} attempt(s): ${firstLine(entry.failure)}`;
+      c.untested = neverTested(c.builds.map(toFacts));
+      const what = c.untested ? 'no finished implementation' : `failed ${event.type.replace('_FAILED', '').toLowerCase()}`;
+      c.disqualifiedReason = `${what} after ${c.attempt} attempt(s): ${reasonFor(entry)}`;
       await this.deps.store.saveDecision(rec);
-      await this.deps.log.event('contender', `decision=${decision.id} contender=${c.id} DISQUALIFIED ${c.disqualifiedReason}`);
+      await this.deps.log.event('contender', `decision=${decision.id} contender=${c.id} ${c.untested ? 'NOT_TESTED' : 'DISQUALIFIED'} ${c.disqualifiedReason}`);
     }
   }
 
@@ -244,6 +271,12 @@ export class DecisionPipeline {
     if (await this.implUnchanged(decision, c)) {
       entry.checks.changed = { ok: false, output: 'implementation file unchanged' };
       return this.fail(who, entry, 'BUILD_FAILED', c.attempt, this.noChangeFeedback(decision, c));
+    }
+    const packages = decision.contenders.find((x) => x.id === c.id)?.packages ?? [];
+    if (!usesPackages(await this.readImpl(decision, c), packages)) {
+      // otherwise the result would be published under the name of a library the code never touches
+      entry.checks.changed = { ok: false, output: 'option packages not imported' };
+      return this.fail(who, entry, 'BUILD_FAILED', c.attempt, `Wrong option: ${seamOf(decision).implFile} imports none of ${packages.join(', ')}. Implement it with that library.`);
     }
     for (const spec of BUILD_CHECKS.slice(0, 2)) {
       const res = await this.check(entry, spec.name, () => runCheck(this.deps.exec, c.worktree, spec, env));
@@ -281,13 +314,7 @@ export class DecisionPipeline {
 
   private fail(who: string, entry: BuildEntry, type: 'BUILD_FAILED' | 'CONTRACT_FAILED' | 'GATE_FAILED', attempt: number, failure: string): ContenderEvent {
     entry.failure = failure;
-    const summary = failure
-      .split('\n')
-      .filter((l) => /Tests\s+\d|error TS|condition |failed|changed files/i.test(l))
-      .slice(0, 3)
-      .map((l) => l.trim())
-      .join(' | ');
-    void this.deps.log.event('contender', `${who} attempt=${attempt} ${type} ${summary || firstLine(failure)}`.slice(0, 400));
+    void this.deps.log.event('contender', `${who} attempt=${attempt} ${type} ${reasonFor(entry)}`.slice(0, 400));
     return { type, attempt, error: firstLine(failure) };
   }
 
@@ -304,17 +331,21 @@ export class DecisionPipeline {
       : { ok: false, output: `You changed files you must not touch: ${res.changed.join(', ')}. Restore them; only change the implementation file and dependencies.` };
   }
 
-  /** The baseline implementation already passes the tests, so an untouched impl file is not an implementation. */
+  /** Neither the placeholder nor a copy of the target's own implementation counts as an implementation. */
   private async implUnchanged(decision: Decision, c: ContenderRecord): Promise<boolean> {
     const implFile = seamOf(decision).implFile;
     const base = normaliseEol(await this.deps.git.showFile(this.repoDir(decision), decision.target.base_ref, implFile));
-    const now = normaliseEol(await readFile(join(c.worktree, implFile), 'utf8').catch(() => ''));
-    return base === now;
+    const now = await this.readImpl(decision, c);
+    return now === base || now === blankImpl(seamOf(decision));
+  }
+
+  private async readImpl(decision: Decision, c: ContenderRecord): Promise<string> {
+    return normaliseEol(await readFile(join(c.worktree, seamOf(decision).implFile), 'utf8').catch(() => ''));
   }
 
   private noChangeFeedback(decision: Decision, c: ContenderRecord): string {
     const contender = decision.contenders.find((x) => x.id === c.id);
-    return `No changes: ${seamOf(decision).implFile} is still the baseline implementation. Replace it with your option (${contender?.brief ?? c.id}).`;
+    return `No implementation: ${seamOf(decision).implFile} is still the empty placeholder or a copy of the original file. Write your option in it (${contender?.brief ?? c.id}).`;
   }
 
   /** Push, PR and gate. Any failure here fails this attempt (and can be retried); it never stops the decision. */
@@ -324,6 +355,7 @@ export class DecisionPipeline {
     try {
       return await this.pushAndGate(decision, rec, c, entry, k, who);
     } catch (err) {
+      entry.checks.publish = { ok: false, output: (err as Error).message.slice(0, 500) };
       return this.fail(who, entry, 'GATE_FAILED', c.attempt, `pull request or SonarQube step failed: ${(err as Error).message.slice(0, 500)}`);
     }
   }
@@ -475,7 +507,7 @@ export class DecisionPipeline {
     await writeJsonAtomic(join(dir, 'evidence.json'), evidence);
     await this.deps.log.event(
       'judge',
-      `decision=${decision.id} ${this.step(decision, k)} verdict=${verdict.kind}${verdict.winner ? ` winner=${verdict.winner}` : ''} (${verdict.reasons.join('; ')})`,
+      `decision=${decision.id} ${this.step(decision, k)} verdict=${verdict.kind}${verdict.winner ? ` winner=${verdict.winner}` : ''}${verdict.candidate ? ` candidate=${verdict.candidate}` : ''} (${verdict.reasons.join('; ')})`,
     );
     return evidence;
   }
@@ -538,6 +570,23 @@ export function normaliseEol(text: string): string {
   return text.replace(/\r\n/g, '\n');
 }
 
+/** The lines of a failure worth showing in one line: test totals, type errors, gate conditions. */
+function summarise(failure: string | undefined): string {
+  const lines = (failure ?? '').split('\n').filter((l) => /Tests\s+\d|error TS|npm error|condition |failed|changed files/i.test(l));
+  return lines.slice(0, 3).map((l) => l.trim()).join('; ').slice(0, 300) || firstLine(failure);
+}
+
+/** One line for logs and reports. An agent that stopped early is the real cause, so it comes first. */
+function reasonFor(entry: BuildEntry): string {
+  const what = summarise(entry.failure);
+  return entry.agentError ? `coding agent stopped: ${entry.agentError}; ${what}` : what;
+}
+
+function toFacts(b: BuildEntry): AttemptFacts {
+  const checks = Object.fromEntries(Object.entries(b.checks).map(([name, res]) => [name, res.ok]));
+  return { exitCode: b.exitCode, timedOut: b.timedOut, checks, ...(b.failure ? { failure: b.failure } : {}) };
+}
+
 function firstLine(text: string | undefined): string {
   return (text ?? '').split('\n').find((l) => l.trim())?.trim().slice(0, 200) ?? '';
 }
@@ -550,7 +599,7 @@ export function isScorable(c: ContenderRecord, m: ContenderMetrics | undefined):
 function toVerdictInput(c: ContenderRecord, m: ContenderMetrics | undefined, criteria: Decision['criteria']): ContenderInput {
   if (!isScorable(c, m)) {
     const reason = c.state === 'DONE' ? `benchmark produced no samples (${c.benchErrors.length} batch errors)` : `ended in state ${c.state}`;
-    return { id: c.id, qualified: false, disqualifiedReason: c.disqualifiedReason ?? reason };
+    return { id: c.id, qualified: false, disqualifiedReason: c.disqualifiedReason ?? reason, untested: c.untested ?? false };
   }
   const values: Record<string, number> = {};
   for (const cr of criteria) values[cr.metric] = metricValue(m, cr.metric) ?? 0;

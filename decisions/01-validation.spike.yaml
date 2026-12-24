@@ -9,8 +9,10 @@ target:
 contenders:
   - id: zod
     brief: "Implement the interface using the zod library."
+    packages: ["zod@4.6.7"]
   - id: valibot
     brief: "Implement the interface using the valibot library."
+    packages: ["valibot@1.6.0"]
   - id: handrolled
     brief: "Implement the interface with no runtime dependencies."
 benchmark:
