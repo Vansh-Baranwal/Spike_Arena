@@ -200,8 +200,8 @@ export function criteriaOf(cares: Plan['cares']): { metric: string; weight: numb
   const entries = Object.entries(CARES).map(([care, metric]) => ({ metric, raw: cares[care as keyof typeof CARES] }));
   const total = entries.reduce((s, e) => s + e.raw, 0);
   const out = entries.map((e) => ({ metric: e.metric, weight: Math.round((e.raw * 100) / total), direction: 'lower' as const })).filter((c) => c.weight > 0);
-  const heaviest = out.reduce((a, b) => (b.weight > a.weight ? b : a));
-  heaviest.weight += 100 - out.reduce((s, c) => s + c.weight, 0);
+  const [heaviest] = [...out].sort((a, b) => b.weight - a.weight);
+  if (heaviest) heaviest.weight += 100 - out.reduce((s, c) => s + c.weight, 0);
   return out;
 }
 
