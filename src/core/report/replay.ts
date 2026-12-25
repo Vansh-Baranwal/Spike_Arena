@@ -24,6 +24,8 @@ export interface RunData {
   runId: string;
   decision: string;
   question: string;
+  /** Set when the contest was about a folder on this computer. */
+  project?: { path: string; target: string };
   /** Empty while the run is going. */
   finishedAt: string;
   criteria: { metric: string; weight: number }[];

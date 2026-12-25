@@ -66,6 +66,7 @@ export function finishedReplay(evidence: Evidence, events: ArenaEvent[], code: R
     runId: evidence.runId,
     decision: evidence.decision.id,
     question: evidence.decision.question,
+    ...(evidence.decision.project ? { project: evidence.decision.project } : {}),
     finishedAt: evidence.finishedAt,
     criteria: evidence.scoring.usedCriteria.map(({ metric, weight }) => ({ metric, weight })),
     verdict: { kind: evidence.verdict.kind, ...(pick ? { pick } : {}) },
@@ -98,6 +99,7 @@ export async function liveReplay(decision: Decision, rec: DecisionRecord | undef
     runId: store.runId,
     decision: decision.id,
     question: decision.question,
+    ...(decision.target.project ? { project: { path: decision.target.project.path, target: decision.target.project.target } } : {}),
     finishedAt: '',
     criteria: decision.criteria.map(({ metric, weight }) => ({ metric, weight })),
     verdict: { kind: 'PENDING' },
@@ -114,8 +116,9 @@ export interface ReplayPaths {
 
 /** The code an option was judged on, when its worktree is still on this computer. */
 export async function codeOf(paths: ReplayPaths, evidence: Evidence): Promise<Record<string, string>> {
-  const { id, seam } = evidence.decision;
+  const { id, seam, project } = evidence.decision;
   const entries = evidence.contenders.map(async (c) => {
+    if (project) return [c.id, await text(join(paths.reportsDir, evidence.runId, id, `${c.id}.patch`))] as const;
     const file = join(paths.workdir, 'wt', evidence.runId, id, c.id, 'src', seam, 'impl.ts');
     return [c.id, (await text(file)).replace(/\r\n/g, '\n')] as const;
   });

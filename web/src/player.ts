@@ -1,4 +1,5 @@
 import { describe } from './card.js';
+import { takeHome } from './takehome.js';
 import type { RunData } from './data.js';
 import { escape, metric, score } from './metrics.js';
 import { Scene } from './scene.js';
@@ -228,6 +229,7 @@ export class Player {
       this.openCard(el);
     });
     this.card.addEventListener('click', (e) => {
+      if (this.run) void takeHome(e.target as HTMLElement, this.run);
       if ((e.target as Element).closest('.close')) this.close();
     });
     document.addEventListener('keydown', (e) => {

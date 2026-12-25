@@ -97,6 +97,7 @@ export function wentWrong(input: MorningInput): string[] {
 
 function pullRequestOf(e: Evidence, id: string, base: string | undefined): string {
   const c = e.contenders.find((x) => x.id === id);
+  if (e.decision.project) return `its changes are in reports/${e.runId}/${e.decision.id}/${id}.patch`;
   if (!c?.pullRequest) return c?.branch ?? 'branch not pushed';
   return base ? `${base}/pull/${c.pullRequest}` : `PR #${c.pullRequest}`;
 }

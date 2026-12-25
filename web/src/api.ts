@@ -1,6 +1,6 @@
 import type { RunData } from './data.js';
 
-export interface DecisionCard { id: string; question: string; options: string[] }
+export interface DecisionCard { id: string; project?: string; question: string; options: string[] }
 export interface RunCard { run: string; decision: string; question: string; finishedAt: string }
 export interface Home { decisions: DecisionCard[]; runs: RunCard[] }
 
@@ -9,10 +9,25 @@ export interface Plan {
   question: string;
   job: string;
   rules: string[];
-  options: { name: string; brief: string; package: string }[];
+  options: { name: string; brief: string; package: string; current?: boolean }[];
   races: { name: string; what: string }[];
   cares: Record<Care, number>;
+  project?: { path: string; target: string };
 }
+
+export interface Folder { path: string; up: string; project: boolean; folders: string[]; files: string[]; drives: string[] }
+export interface Account {
+  person?: { name: string; email: string; picture: string };
+  canSignIn: boolean;
+  model?: { provider: string; model: string };
+  sonar: boolean;
+  welcomed: boolean;
+  providers: { id: string; name: string; keyPage: string; model: string; free: boolean }[];
+  sonarKeyPage: string;
+  repo: string;
+}
+export interface Applied { files: string[]; backup: string; install: boolean }
+export interface OptionRef { run: string; decision: string; option: string }
 
 export type Session =
   | { stage: 'idle'; error?: string }
@@ -35,7 +50,17 @@ export async function home(): Promise<Home | undefined> {
   const res = await fetch('./api/home').catch(() => undefined);
   return res?.ok && res.headers.get('content-type')?.includes('json') ? ((await res.json()) as Home) : undefined;
 }
-export const scout = (text: string): Promise<Plan> => post('./api/scout', { text });
+const get = <T>(path: string, query: Record<string, string> = {}): Promise<T> => fetch(`${path}?${new URLSearchParams(query)}`).then((r) => answer<T>(r));
+export const account = (): Promise<Account> => get('./api/account');
+export const login = (): Promise<{ url: string }> => post('./api/login', {});
+export const logout = (): Promise<Account> => post('./api/logout', {});
+export const setModel = (provider: string, key: string, model: string): Promise<Account> => post('./api/model', { provider, key, model });
+export const setSonar = (token: string, organization: string): Promise<Account> => post('./api/sonar', { token, organization });
+export const welcomed = (): Promise<Account> => post('./api/welcomed', {});
+export const folder = (path: string, files: boolean): Promise<Folder> => get('./api/folder', { path, files: files ? 'yes' : '' });
+export const apply = (what: OptionRef): Promise<Applied> => post('./api/apply', what);
+export const save = (what: OptionRef, folder: string): Promise<void> => post('./api/save', { ...what, folder });
+export const scout = (text: string, project?: { path: string; target: string }): Promise<Plan> => post('./api/scout', { text, ...project });
 export const start = (what: { plan: Plan } | { decision: string }, quick: boolean): Promise<void> => post('./api/start', { ...what, quick });
 export const stop = (): Promise<void> => post('./api/stop', {});
 export const replay = (run: string, decision: string): Promise<RunData> => fetch(`./api/replay?${new URLSearchParams({ run, decision })}`).then((r) => answer<RunData>(r));

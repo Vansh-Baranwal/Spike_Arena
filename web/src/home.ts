@@ -2,12 +2,14 @@ import * as api from './api.js';
 import type { Care, Plan } from './api.js';
 import { coat } from './card.js';
 import { beaver, face, fox, heron, runner, tortoise } from './cast.js';
+import { Picker } from './picker.js';
 import { escape, words } from './metrics.js';
 import { backdrop } from './scene.js';
 
 const CARES: Record<Care, string> = { speed: 'Speed', size: 'Size', memory: 'Memory', simplicity: 'Simplicity', cleanliness: 'Cleanliness' };
 const MAX_OPTIONS = 5;
 const DRAFT = 'arena-draft';
+const PLACE = 'arena-place';
 
 const area = (cls: string, value: string, label: string, rows: number): string =>
   `<textarea class="${cls}" rows="${rows}" aria-label="${escape(label)}" spellcheck="false">${escape(value)}</textarea>`;
@@ -21,6 +23,11 @@ const crew = `<svg class="meadow" viewBox="0 0 1600 900" preserveAspectRatio="xM
 export class Home {
   private plan: Plan | undefined;
   private quick = true;
+  /** A question without a project of one's own. */
+  private general = false;
+  private readonly picker = new Picker();
+  /** Who gets to see the code: it has to be said before it is sent. */
+  private model = '';
 
   constructor(
     private readonly root: HTMLElement,
@@ -35,6 +42,7 @@ export class Home {
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) this.root.querySelector('form')?.requestSubmit();
     });
+    this.picker.listen(root);
     root.addEventListener('dragover', (e) => e.preventDefault());
     root.addEventListener('drop', (e) => void this.drop(e));
   }
@@ -47,7 +55,8 @@ export class Home {
     if (!this.root.hidden && !error) return;
     this.root.hidden = false;
     if (this.plan) return this.showPlan(error);
-    const home = await api.home();
+    const [home, account] = await Promise.all([api.home(), api.account()]);
+    this.model = account.model?.provider ?? '';
     this.showAsk(home ?? { decisions: [], runs: [] }, error);
   }
 
@@ -59,15 +68,25 @@ export class Home {
     this.root.className = 'asking';
     this.root.innerHTML = `${crew}
       <form class="paper ask">
-        <label for="ask">What are you deciding?</label>
-        <textarea id="ask" rows="4" placeholder="Papaparse, csv-parse, or write our own?" autofocus>${escape(sessionStorage.getItem(DRAFT) ?? '')}</textarea>
+        ${this.general ? '' : this.place()}
+        <label for="ask" class="${this.general ? 'title' : ''}">${this.general ? 'What are you deciding?' : 'Your idea'}</label>
+        <textarea id="ask" rows="${this.general ? 4 : 3}" placeholder="${this.general ? 'Papaparse, csv-parse, or write our own?' : 'Search is slow. Fuse.js, MiniSearch, or fix ours?'}">${escape(sessionStorage.getItem(DRAFT) ?? '')}</textarea>
+        ${this.general || !this.model ? '' : `<p class="reads">${escape(this.model)} reads that part of your code.</p>`}
         <p class="error" role="alert">${escape(error)}</p>
-        <button class="big">Send the scout</button>
+        <div class="send"><button class="big">Send the scout</button><button type="button" class="plain" data-general>${this.general ? 'Use my project' : 'No project?'}</button></div>
       </form>
       <div class="tickets">
-        ${home.decisions.length ? `<h2>Ready to race</h2><div class="strip">${home.decisions.map((d) => ticket(`data-decision="${escape(d.id)}" title="${escape(d.question)}"`, words(d.id.replace(/-/g, ' ')), heads(d.options))).join('')}</div>` : ''}
+        ${home.decisions.length ? `<h2>Ready to race</h2><div class="strip">${home.decisions.map((d) => ticket(`data-decision="${escape(d.id)}" data-project="${escape(d.project ?? '')}" title="${escape(d.question)}"`, words(d.id.replace(/-/g, ' ')), heads(d.options))).join('')}</div>` : ''}
         ${home.runs.length ? `<h2>Watch again</h2><div class="strip">${home.runs.map((r) => ticket(`data-run="${escape(r.run)}" data-of="${escape(r.decision)}" title="${escape(r.question)}"`, words(r.decision.replace(/-/g, ' ')), '<span class="reel"></span>', `<small>${new Date(r.finishedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small>`)).join('')}</div>` : ''}
       </div>`;
+  }
+
+  /** Where the contest is: a project and the part of it to change. */
+  private place(): string {
+    const { path = '', target = '' } = JSON.parse(localStorage.getItem(PLACE) ?? '{}') as { path?: string; target?: string };
+    const field = (id: string, label: string, value: string, hint: string): string =>
+      `<label for="${id}">${label}</label><div class="where"><input id="${id}" value="${escape(value)}" placeholder="${hint}" autocomplete="off" spellcheck="false"><button type="button" class="open" data-pick="${id}" aria-label="Browse ${label.toLowerCase()}"></button></div>`;
+    return `${field('path', 'Project folder', path, 'D:\\my-shop')}${field('target', 'Part to change', target, 'src/search')}`;
   }
 
   private busy(on: boolean): void {
@@ -80,13 +99,19 @@ export class Home {
   }
 
   private async ask(): Promise<void> {
-    const text = this.root.querySelector<HTMLTextAreaElement>('#ask')!.value;
+    const value = (id: string): string => this.root.querySelector<HTMLInputElement>(id)?.value.trim() ?? '';
+    const text = value('#ask');
+    const project = this.general ? undefined : { path: value('#path'), target: value('#target') };
     this.complain('');
+    if (project && !project.path) return this.complain('Choose the folder of your project.');
+    if (project && !project.target) return this.complain('Choose the part of it to change.');
+    if (!text) return this.complain('Write what you have in mind.');
+    if (project) localStorage.setItem(PLACE, JSON.stringify(project));
     this.busy(true);
     const button = this.root.querySelector('.big')!;
     button.textContent = 'Scouting';
     try {
-      this.plan = await api.scout(text);
+      this.plan = await api.scout(text, project);
       this.showPlan();
     } catch (err) {
       this.complain(err);
@@ -110,7 +135,11 @@ export class Home {
 
   private showPlan(error = ''): void {
     const p = this.plan!;
-    const stand = (o: Plan['options'][number], i: number): string => `<li class="stand" style="--c:${coat(i)}">
+    const now = (i: number): string => `<li class="stand now" style="--c:${coat(i)}">
+      <svg viewBox="-70 -215 150 222" aria-hidden="true">${runner(i, i + 1)}</svg>
+      <div class="block"><b>Your code now</b><p>${escape(p.project?.target ?? '')}</p></div>
+      ${p.options.length > 2 ? `<button type="button" class="close" data-remove="${i}" aria-label="Remove your code"></button>` : ''}</li>`;
+    const stand = (o: Plan['options'][number], i: number): string => o.current ? now(i) : `<li class="stand" style="--c:${coat(i)}">
       <svg viewBox="-70 -215 150 222" aria-hidden="true">${runner(i, i + 1)}</svg>
       <div class="block"><input data-option="${i}" data-field="name" value="${escape(o.name)}" aria-label="Name of option ${i + 1}" maxlength="40" spellcheck="false">
       <label class="npm">npm <input data-option="${i}" data-field="package" value="${escape(o.package)}" placeholder="none" maxlength="100" spellcheck="false"></label>
@@ -126,7 +155,7 @@ export class Home {
         <div class="paper"><h2>What matters</h2>${Object.entries(CARES).map(([care, name]) => `<label class="care">${name}<input type="range" min="0" max="100" data-care="${care}" value="${p.cares[care as Care]}" style="--p:${p.cares[care as Care]}%"></label>`).join('')}</div>
       </div>
       <p class="error" role="alert">${escape(error)}</p>
-      <div class="go"><button type="button" class="plain" data-back>Back</button>${this.laps()}<button class="big">Start</button><small>Opens one pull request per option.</small></div>
+      <div class="go"><button type="button" class="plain" data-back>Back</button>${this.laps()}<button class="big">Start</button><small>${p.project ? 'Works on copies. Your folder stays as it is.' : 'Opens one pull request per option.'}</small></div>
     </form>`;
     this.root.scrollTop = 0;
   }
@@ -156,6 +185,11 @@ export class Home {
     const button = el.closest<HTMLElement>('button');
     if (!button) return;
     const { decision, run, of, remove } = button.dataset;
+    if ('general' in button.dataset) {
+      this.general = !this.general;
+      this.root.hidden = true;
+      void this.show();
+    }
     if (run) this.onReplay(run, of!);
     if (decision) this.confirmDecision(button, decision);
     if ('launch' in button.dataset) void this.launch({ decision: button.dataset.launch! });
@@ -175,7 +209,7 @@ export class Home {
     this.root.querySelector('.ready')?.remove();
     const sheet = document.createElement('div');
     sheet.className = 'paper ready';
-    sheet.innerHTML = `<h2>${escape(ticket.title)}</h2>${this.laps()}<button type="button" class="big" data-launch="${escape(id)}">Start</button><small>Opens one pull request per option.</small>`;
+    sheet.innerHTML = `<h2>${escape(ticket.title)}</h2>${this.laps()}<button type="button" class="big" data-launch="${escape(id)}">Start</button><small>${ticket.dataset.project ? `Works on copies of ${escape(ticket.dataset.project)}.` : 'Opens one pull request per option.'}</small>`;
     this.root.querySelector('.ask')!.after(sheet);
     sheet.querySelector<HTMLElement>('.big')!.focus();
   }

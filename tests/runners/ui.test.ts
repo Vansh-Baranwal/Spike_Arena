@@ -36,6 +36,7 @@ async function app(over: Partial<Outside> = {}) {
       onStep('tests', 1);
       return { id, branch: `arena/course/${id}`, dir: '' };
     },
+    look: async () => Promise.reject(new Error('no project')),
     taken: async () => [],
     pin: async () => ({}),
     save: (id, yaml) => saveDecision(root, id, yaml),

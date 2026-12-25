@@ -12,6 +12,10 @@ dist/
 # questions asked in the arena screen stay on this computer
 decisions/scouted/
 
+# contests on your own projects quote your code
+reports/local-*/
+runs/local-*
+
 # editor and system files
 .vscode/
 .idea/

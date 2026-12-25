@@ -7,6 +7,8 @@ import * as api from './api.js';
 import type { RunData } from './data.js';
 import { Home } from './home.js';
 import { Player } from './player.js';
+import { Welcome } from './welcome.js';
+import './welcome.css';
 
 const params = new URLSearchParams(location.search);
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -29,6 +31,13 @@ function waitingField(plan: api.Plan): RunData {
   };
 }
 
+/** Sign in, key, star: once, before the first contest. */
+async function welcome(): Promise<void> {
+  const account = await api.account();
+  if (account.welcomed) return;
+  await new Welcome($('welcome')).run(account, params.get('problem') ?? '');
+}
+
 function runApp(player: Player): void {
   const home = new Home($('home'), (run, decision) => {
     void api.replay(run, decision).then((data) => {
@@ -36,6 +45,8 @@ function runApp(player: Player): void {
       player.show(data);
     });
   });
+  $('settings').hidden = false;
+  $('settings').addEventListener('click', () => void api.account().then((a) => new Welcome($('welcome')).run(a, '', true)));
   $('home-button').hidden = false;
   $('home-button').addEventListener('click', () => {
     player.hide();
@@ -63,7 +74,11 @@ function runApp(player: Player): void {
 
 async function start(): Promise<void> {
   const player = new Player();
-  if (!params.has('run') && (await api.home())) runApp(player);
+  if (!params.has('run') && (await api.home())) {
+    await welcome();
+    history.replaceState(null, '', location.pathname);
+    runApp(player);
+  }
   else await playRecorded(player);
 }
 

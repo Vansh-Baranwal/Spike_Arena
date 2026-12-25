@@ -5,6 +5,7 @@ import { BenchRunner } from '../adapters/bench/runner.js';
 import { TirionAgent, type ModelRoute } from '../adapters/coding-agent/tirion.js';
 import { GitWorktrees } from '../adapters/git/worktrees.js';
 import { activeChildPids, killTree, realExec, realFetch, sleep, type ExecFn, type FetchFn } from '../adapters/process.js';
+import { LocalSonarRules } from '../adapters/quality-gate/sonar-rules.js';
 import { SonarCloudGate } from '../adapters/quality-gate/sonarqube-cloud.js';
 import { createRunLog, toLocalIso } from '../core/log/run-log.js';
 import { parseDecision, type Decision } from '../core/schema/decision.js';
@@ -82,7 +83,8 @@ export function configFromEnv(root: string, env: NodeJS.ProcessEnv = process.env
   return cfg;
 }
 
-export function newRunId(mode: RunRecord['mode'], now = new Date()): string {
+/** Runs on someone's own project are called local-...: git ignores their logs and reports, which quote private code. */
+export function newRunId(mode: RunRecord['mode'] | 'local', now = new Date()): string {
   const iso = toLocalIso(now);
   return `${mode}-${iso.slice(0, 10).replace(/-/g, '')}-${iso.slice(11, 16).replace(':', '')}`;
 }
@@ -93,6 +95,11 @@ export async function decisionFilesIn(dir: string): Promise<string[]> {
 
 export async function loadDecision(file: string, env: NodeJS.ProcessEnv = process.env): Promise<Decision> {
   return parseDecision(await readFile(file, 'utf8'), env);
+}
+
+async function hasProject(files: readonly string[]): Promise<boolean> {
+  const decisions = await Promise.all(files.map((f) => loadDecision(f).catch(() => undefined)));
+  return decisions.some((d) => d?.target.project !== undefined);
 }
 
 /** Where a run stands, for the RESUMED line: first unfinished decision and contender. */
@@ -143,7 +150,7 @@ export async function runQueue(cfg: ArenaConfig, opts: RunOptions): Promise<{ ru
   const run: RunRecord = resuming
     ? existing
     : {
-        runId: newRunId(opts.mode),
+        runId: newRunId((await hasProject(opts.decisionFiles)) ? 'local' : opts.mode),
         mode: opts.mode,
         createdAt: new Date().toISOString(),
         decisionFiles: opts.decisionFiles.map((f) => resolve(f)),
@@ -203,6 +210,7 @@ function deps(cfg: ArenaConfig, store: RunStore, log: RunLog, quick: boolean, ex
   return new DecisionPipeline({
     agent,
     gate,
+    rules: new LocalSonarRules(),
     git: new GitWorktrees(exec),
     bench: new BenchRunner(exec, 300_000, sandbox),
     exec,

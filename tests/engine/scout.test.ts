@@ -63,7 +63,7 @@ describe('reading the scout', () => {
 
 describe('from plan to decision file', () => {
   it('writes a file the engine accepts', () => {
-    const yaml = decisionYaml(plan, 'csv-parser', 'arena/course/csv-parser', { papaparse: 'papaparse@5.7.2' });
+    const yaml = decisionYaml(plan, 'csv-parser', { branch: 'arena/course/csv-parser' }, { papaparse: 'papaparse@5.7.2' });
     const d = parseDecision(yaml, { TARGET_REPO_URL: 'https://github.com/x/y' });
     expect(d.contenders).toEqual([
       { id: 'papaparse', brief: 'Use papaparse.', packages: ['papaparse@5.7.2'] },
@@ -74,7 +74,7 @@ describe('from plan to decision file', () => {
   });
 
   it('text from a person cannot pull secrets out of the environment', () => {
-    const yaml = decisionYaml({ ...plan, question: 'What is ${SONAR_TOKEN}?' }, 'x', 'b', {});
+    const yaml = decisionYaml({ ...plan, question: 'What is ${SONAR_TOKEN}?' }, 'x', { branch: 'b' }, {});
     const d = parseDecision(yaml, { TARGET_REPO_URL: 'https://github.com/x/y', SONAR_TOKEN: 'secret' });
     expect(d.question).not.toContain('secret');
   });

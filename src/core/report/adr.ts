@@ -17,6 +17,23 @@ function scoreText(e: Evidence, id: string): string {
   return score === undefined ? '' : `Score ${fmt(score)}/100. `;
 }
 
+/** Where the options were built and what they had to pass. */
+function contextText(e: Evidence): string {
+  const { project, seam, targetRepo } = e.decision;
+  const files = `the same ${e.referee.visibleFiles} visible contract-test file(s) and ${e.referee.holdoutFiles} hidden holdout file(s) (frozen, sha ${e.referee.combinedSha.slice(0, 12)})`;
+  if (project) {
+    return (
+      `Tirion built every new option in its own copy of ${project.path}, where it could change only \`${project.target}\` and the dependencies. The code as it was raced along unchanged. ` +
+      `Each was checked against ${files}${project.tests ? ", the project's own tests" : ''} and Sonar's rules, run on this computer with no new issue allowed, then benchmarked with interleaved runs. ` +
+      `${project.tests ? '' : "The project's own tests were not used: there were none that passed before the contest. "}This is not a SonarQube Cloud analysis.`
+    );
+  }
+  return (
+    `Every option was implemented by Tirion behind the same interface (seam \`${seam}\`) in ${targetRepo}, checked against ${files}, ` +
+    'required to pass the SonarQube quality gate on its own pull request, then benchmarked with interleaved runs.'
+  );
+}
+
 function decisionText(e: Evidence): string {
   const v = e.verdict;
   if (v.kind === 'WINNER' && v.winner) {
@@ -52,9 +69,7 @@ export function renderAdr(e: Evidence, adrNumber: number): string {
     '',
     '## Context',
     '',
-    `Every option was implemented by Tirion behind the same interface (seam \`${e.decision.seam}\`) in ${e.decision.targetRepo}, ` +
-      `checked against the same ${e.referee.visibleFiles} visible contract-test file(s) and ${e.referee.holdoutFiles} hidden holdout file(s) ` +
-      `(frozen, sha ${e.referee.combinedSha.slice(0, 12)}), required to pass the SonarQube quality gate on its own pull request, then benchmarked with interleaved runs.`,
+    contextText(e),
     '',
     '## Options',
     '',

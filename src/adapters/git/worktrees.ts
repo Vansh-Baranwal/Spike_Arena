@@ -30,6 +30,14 @@ export interface Workspace {
   restorePaths(path: string, ref: string, paths: readonly string[]): Promise<void>;
   showFile(repoDir: string, ref: string, file: string): Promise<string>;
   listFiles(repoDir: string, ref: string, dir: string): Promise<string[]>;
+  /** Files on disk right now, without the ignored ones. */
+  listWorking(path: string, dir: string): Promise<string[]>;
+  /** Every file that differs from the ref, new and deleted ones included. */
+  changedFiles(path: string, ref: string): Promise<string[]>;
+  /** Puts these files back to how the ref has them; files the ref does not have are removed. */
+  undoFiles(path: string, ref: string, files: readonly string[]): Promise<void>;
+  /** The difference between a commit and the last one, as a patch. Pathspecs narrow it down. */
+  patch(path: string, from: string, paths: readonly string[]): Promise<string>;
   commitAll(path: string, message: string): Promise<string>;
   headSha(path: string): Promise<string>;
   push(path: string, branch: string): Promise<void>;
@@ -91,10 +99,31 @@ export class GitWorktrees implements Workspace {
     return out.split(/\r?\n/).filter(Boolean);
   }
 
+  async listWorking(path: string, dir: string): Promise<string[]> {
+    const out = await this.run(path, ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', dir]);
+    return [...new Set(out.split('\0').filter(Boolean))];
+  }
+
+  async changedFiles(path: string, ref: string): Promise<string[]> {
+    await this.run(path, ['add', '-A']);
+    return (await this.run(path, ['diff', '--cached', '--name-only', '--no-renames', '-z', `origin/${ref}`])).split('\0').filter(Boolean);
+  }
+
+  async undoFiles(path: string, ref: string, files: readonly string[]): Promise<void> {
+    // in portions: a command line has a limited length
+    for (let i = 0; i < files.length; i += 100) {
+      await this.run(path, ['--literal-pathspecs', 'restore', `--source=origin/${ref}`, '--staged', '--worktree', '--', ...files.slice(i, i + 100)]);
+    }
+  }
+
+  async patch(path: string, from: string, paths: readonly string[]): Promise<string> {
+    return this.run(path, ['diff', '--no-color', '--no-ext-diff', from, 'HEAD', '--', ...paths]);
+  }
+
   async commitAll(path: string, message: string): Promise<string> {
     await this.run(path, ['add', '-A']);
     if (await this.isDirty(path)) {
-      await this.run(path, ['-c', 'user.name=spike-arena', '-c', 'user.email=spike-arena@users.noreply.github.com', 'commit', '-m', message]);
+      await this.run(path, ['-c', 'user.name=spike-arena', '-c', 'user.email=spike-arena@users.noreply.github.com', 'commit', '--no-verify', '-m', message]);
     }
     return this.headSha(path);
   }

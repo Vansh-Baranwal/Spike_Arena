@@ -2,19 +2,24 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { killTree } from '../../adapters/process.js';
+import { killTree, realExec } from '../../adapters/process.js';
 import type { RunData } from '../../core/report/replay.js';
 import { decisionEvents, liveReplay, loadFinished } from '../../engine/replay.js';
 import type { Course, CourseStep } from '../../engine/scout/course.js';
 import { decisionId, decisionYaml, parsePlan, scoutPlan, type Plan } from '../../engine/scout/plan.js';
+import type { Survey } from '../../engine/project/survey.js';
+import { applyChanges, changesOf, saveTo, type Applied, type Change } from '../../engine/project/apply.js';
+import type { Decision } from '../../core/schema/decision.js';
 import type { CodingAgent } from '../../adapters/coding-agent/types.js';
 import { readJson } from '../../engine/store/atomic.js';
 import { pidIsAlive, type LockInfo } from '../../engine/store/lock.js';
-import { RunStore } from '../../engine/store/run-store.js';
+import { RunStore, type ContenderRecord } from '../../engine/store/run-store.js';
 import { decisionFilesIn, loadDecision, type ArenaConfig } from '../arena.js';
 
 export interface DecisionCard {
   id: string;
+  /** Name of the person's own project, when it is about one. */
+  project?: string;
   question: string;
   options: string[];
   file: string;
@@ -38,6 +43,8 @@ export type Session =
 /** The parts that reach outside this process, so tests can replace them. */
 export interface Outside {
   agent: CodingAgent;
+  /** Reads the part of a project that the idea is about. */
+  look(path: string, target: string): Promise<Survey>;
   buildCourse(id: string, plan: Plan, onStep: (step: CourseStep, attempt: number) => void): Promise<Course>;
   taken(): Promise<string[]>;
   pin(plan: Plan): Promise<Record<string, string>>;
@@ -95,7 +102,7 @@ export class ArenaSession {
     const cards = await Promise.all(
       files.map(async (file) => {
         const d = await loadDecision(file).catch(() => undefined);
-        return d ? [{ id: d.id, question: d.question, options: d.contenders.map((c) => c.id.replace(/-(lib|handrolled)$/, '')), file: basename(file) }] : [];
+        return d ? [{ id: d.id, ...(d.target.project ? { project: basename(d.target.project.path) } : {}), question: d.question, options: d.contenders.map((c) => c.id.replace(/-(lib|handrolled)$/, '')), file: basename(file) }] : [];
       }),
     );
     return cards.flat();
@@ -127,12 +134,13 @@ export class ArenaSession {
   }
 
   /** Free text in, editable plan out. Nothing is built yet. */
-  async scout(input: string): Promise<Plan> {
+  async scout(input: string, project?: { path: string; target: string }): Promise<Plan> {
     this.assertFree();
     this.set({ stage: 'scouting' });
     const dir = await mkdtemp(join(tmpdir(), 'arena-scout-'));
     try {
-      const plan = await scoutPlan(this.outside.agent, { input, dir });
+      const survey = project ? await this.outside.look(project.path, project.target) : undefined;
+      const plan = await scoutPlan(this.outside.agent, { input, dir, ...(survey ? { survey } : {}) });
       this.set({ stage: 'idle' });
       return plan;
     } catch (err) {
@@ -156,7 +164,7 @@ export class ArenaSession {
     const pinned = await this.outside.pin(plan);
     const id = decisionId(plan.question, [...(await this.outside.taken()), ...(await this.decisions()).map((d) => d.id)]);
     const course = await this.outside.buildCourse(id, plan, (step, attempt) => this.set({ stage: 'course', step, attempt, plan }));
-    const file = await this.outside.save(id, decisionYaml(plan, id, course.branch, pinned));
+    const file = await this.outside.save(id, decisionYaml(plan, id, course, pinned));
     this.launch(file, quick);
   }
 
@@ -223,6 +231,35 @@ export class ArenaSession {
     if (run.finishedAt && !runId) this.set({ stage: 'done', run });
     else if (!runId) this.set({ stage: 'idle', error: 'The run stopped before the verdict. Start it again to continue.' });
     else this.set({ stage: 'running', run, canStop: this.child !== undefined });
+  }
+
+  private async option(run: string, decisionId: string, id: string): Promise<{ decision: Decision; record: ContenderRecord; path: string }> {
+    // only names that a list from this server contains get anywhere near a path
+    if (!(await this.runs()).some((r) => r.run === run && r.decision === decisionId)) throw new Error('That run was not found.');
+    const rec = await new RunStore(this.cfg.stateRoot, run).loadDecision(decisionId);
+    const record = rec?.contenders[id];
+    const decision = rec ? await loadDecision(rec.file) : undefined;
+    const path = decision?.target.project?.path;
+    if (!record || !decision || !path) throw new Error('This option was not built in a project on this computer.');
+    if (record.state !== 'DONE') throw new Error('This option did not pass every check.');
+    return { decision, record, path };
+  }
+
+  async changes(run: string, decision: string, option: string): Promise<Change[]> {
+    const o = await this.option(run, decision, option);
+    return changesOf(realExec, o.decision, o.record);
+  }
+
+  /** Puts an option's changes into the project it was made for. */
+  async apply(run: string, decision: string, option: string): Promise<Applied> {
+    this.assertFree();
+    const o = await this.option(run, decision, option);
+    const backup = join(this.cfg.stateRoot, run, 'backup', `${decision}-${option}-${Date.now()}`);
+    return applyChanges(o.path, await changesOf(realExec, o.decision, o.record), backup);
+  }
+
+  async save(run: string, decision: string, option: string, folder: string): Promise<void> {
+    await saveTo(realExec, (await this.option(run, decision, option)).record, folder);
   }
 
   private async read(runId: string): Promise<RunData | undefined> {

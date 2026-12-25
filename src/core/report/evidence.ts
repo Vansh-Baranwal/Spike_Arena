@@ -8,6 +8,8 @@ export interface Evidence {
     id: string;
     question: string;
     targetRepo: string;
+    /** Set for a contest on someone's own project. */
+    project?: { path: string; target: string; tests: boolean };
     baseRef: string;
     seam: string;
     criteria: Array<{ metric: string; weight: number; direction: 'lower' | 'higher' }>;

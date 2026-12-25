@@ -8,6 +8,9 @@ export interface BenchBatchRequest {
   runs: number;
   warmup: number;
   seed: number;
+  /** Where the runner file is, when it is not bench/run.ts, and the tsx that starts it. */
+  script?: string;
+  loader?: string;
 }
 
 export interface BenchBatch {
@@ -66,8 +69,8 @@ export class BenchRunner implements Bench {
     const args = [
       '--expose-gc',
       '--import',
-      'tsx',
-      'bench/run.ts',
+      req.loader ?? 'tsx',
+      req.script ?? 'bench/run.ts',
       '--seam',
       req.seam,
       '--scenario',

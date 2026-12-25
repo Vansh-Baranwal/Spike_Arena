@@ -43,8 +43,8 @@ A metric that was not measured for every qualified contender is dropped and the 
 
 ## Run it
 
-Requirements: Node.js 22.18+, git, GitHub CLI (`gh auth login`), [Tirion](https://www.tirioncode.com) with a model
-that can call tools, a SonarQube Cloud project for the target repo.
+Requirements: Node.js 22.18+, git and [Tirion](https://www.tirioncode.com) with a model that can call tools. Contests in a
+GitHub repository also need the GitHub CLI (`gh auth login`) and a SonarQube Cloud project for that repo.
 
 ```bash
 npm ci
@@ -60,17 +60,36 @@ npm run ui                    # builds the screen and serves it at http://localh
 
 ![A race in the arena](web/arena.png)
 
-Write what you are deciding in any form: a question, a list, notes, or drop a file. The **Scout** turns it into options, rules
-and races. You change what you like, then press Start. The same engine as the command line does the rest, and the field shows
-it as it happens. Finished runs can be watched again, and moving "What matters to you?" re-scores the podium.
+The first start walks through signing in with Google (only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set) and one
+model key, with a link to the page that creates it. The key is checked with the provider and kept in Tirion's own key store.
+
+**Your own project.** Choose the folder, the part of it to change, and describe your idea or options.
+
+1. The project is copied into a git repository of the arena's own. Your folder and its git history are only read. `.env`
+   files, private keys, `.npmrc` and everything in `.gitignore` are left out of the copy.
+2. The Scout reads the part and proposes rules, options and races. You change what you like, then press Start.
+3. Every option is built in its own copy, and **your present code races along**. An option may change only the chosen part and the
+   dependencies; anything else it touched is undone. It has to pass the Scout's tests, the hidden tests, your own `npm test`
+   and `tsc` (when those passed before), and Sonar's rules without a new issue.
+4. Click an option to see its exact changes, and put them in your project or save the result as a new folder. Files you edited in
+   the meantime are never overwritten, and the old versions are kept.
+
+Limits today: JavaScript and TypeScript projects, installed with npm; code that runs in plain Node.js without a server, database
+or browser. The copies keep options apart, but their tests run as normal programs on your computer, with keys removed from their
+environment. It is not a sandbox against hostile code. The model provider you chose sees the code the agents read.
+
+SonarQube Cloud checks the contests in a GitHub repository. For a folder on your computer the arena runs Sonar's published rules
+(`eslint-plugin-sonarjs`) locally instead, uploads nothing, and the report says so. That is not the same as the full quality gate.
+
+**No project?** Ask a general question in any form, or drop a file. The options are then built as small modules in the target repo.
 
 - The Scout plans without any tools, so pasted text cannot make it run or open anything.
-- It then writes the shared interface, the tests, the hidden tests and the workloads on a branch `arena/course/<id>` of the
+- For a general question it then writes the shared interface, the tests, the hidden tests and the workloads on a branch `arena/course/<id>` of the
   target repo. The engine checks them before any contender starts: types, a reference implementation that must pass, an empty
   one that must fail, timing in a measurable range, and a separate audit that rejects tests the rules do not decide.
 - Reading tests for fairness is itself done by a model, so look at the course branch when a result surprises you.
-- New: planning and course building were tried with a real model, but a typed question has not yet been run all the way to a
-  verdict. The ready-made decisions use the same engine as the command line.
+- New: planning and course building were tried with a real model, but neither a typed question nor a contest in your own project has
+  been run to a verdict with one yet. The project contest was tested from folder to applied change with a scripted coding agent.
 - It can only settle what runs alone in Node.js. Databases, cloud services and UI frameworks are refused with a reason.
 - The server listens on this computer only and answers only its own page.
 

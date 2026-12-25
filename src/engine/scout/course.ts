@@ -5,7 +5,7 @@ import { parseBenchOutput } from '../../adapters/bench/runner.js';
 import type { CodingAgent } from '../../adapters/coding-agent/types.js';
 import type { Workspace } from '../../adapters/git/worktrees.js';
 import type { ExecFn } from '../../adapters/process.js';
-import { BUILD_CHECKS, HOLDOUT_CHECK, runCheck } from '../checks.js';
+import { BUILD_CHECKS, HOLDOUT_CHECK, runCheck, type CheckSpec } from '../checks.js';
 import { truncateFeedback } from '../prompt.js';
 import { blankImpl, installDependencies } from '../workspace.js';
 import { askAgent, scenarioName, ScoutError, type Plan } from './plan.js';
@@ -29,6 +29,29 @@ export interface Course {
   id: string;
   branch: string;
   dir: string;
+  /** Set when the course was laid in a copy of someone's project. */
+  project?: { origin: string; path: string; target: string; entry: string; types: boolean; tests: boolean };
+}
+
+/** What a kind of course looks like: which files the scout writes, how they are checked and how they run. */
+export interface Track {
+  files: Record<string, string>;
+  /** Written by the engine, so the scout cannot get them wrong. */
+  engineFiles: Record<string, string>;
+  /** Emptied for a moment to see whether the tests notice. */
+  impl: string;
+  blank: string;
+  prompt(feedback?: string): string;
+  review(files: Record<string, string>): string | undefined;
+  /** Small repairs the engine makes itself instead of sending the scout back. */
+  tidy?(files: Record<string, string>): Record<string, string>;
+  typecheck?: CheckSpec;
+  contract: CheckSpec;
+  holdout: CheckSpec;
+  /** Arguments of node for one workload. */
+  race(scenario: string): string[];
+  /** Runs once after the install, before the scout writes anything. */
+  prepare?(dir: string): Promise<void>;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -38,15 +61,10 @@ const MIN_TESTS = { contract: 5, holdout: 3 } as const;
 /** One timed run must be long enough to measure and short enough to repeat a thousand times. */
 const RUN_MS = { min: 0.01, max: 250 } as const;
 
-interface Files {
-  index: string;
-  impl: string;
-  contract: string;
-  holdout: string;
-  bench: string;
-}
+type Files = Record<string, string>;
+type SampleFiles = Record<'index' | 'impl' | 'contract' | 'holdout' | 'bench', string>;
 
-export const courseFiles = (id: string): Files => ({
+export const courseFiles = (id: string): SampleFiles => ({
   index: `src/${id}/index.ts`,
   impl: `src/${id}/impl.ts`,
   contract: `tests/${id}/contract.test.ts`,
@@ -184,14 +202,14 @@ export function skipTests(source: string, titles: readonly string[]): string {
 
 const passedTests = (output: string): number => Number(/Tests\s+(\d+) passed/.exec(output)?.[1] ?? 0);
 
-const importsOf = (source: string): string[] => [...source.matchAll(/(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '');
+export const importsOf = (source: string): string[] => [...source.matchAll(/(?:\bfrom|\bimport|\brequire)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '');
 
 /** The rules of the files themselves, checked before anything runs. Returns what is wrong, or undefined. */
-export function reviewFiles(id: string, files: Files): string | undefined {
+export function reviewFiles(id: string, files: SampleFiles): string | undefined {
   const names = courseFiles(id);
-  for (const [key, name] of Object.entries(names)) if (!files[key as keyof Files].trim()) return `${name} is missing or empty.`;
+  for (const [key, name] of Object.entries(names)) if (!files[key as keyof SampleFiles].trim()) return `${name} is missing or empty.`;
   if (!/export\s*\{[^}]+\}\s*from\s*['"]\.\/impl\.js['"]/.test(files.index)) return `${names.index} must re-export its values from './impl.js'.`;
-  const allowed: Record<keyof Files, string[]> = {
+  const allowed: Record<keyof SampleFiles, string[]> = {
     index: ['./impl.js'],
     impl: ['./index.js'],
     contract: ['vitest', `../../src/${id}/index.js`],
@@ -199,100 +217,134 @@ export function reviewFiles(id: string, files: Files): string | undefined {
     bench: [`../src/${id}/index.js`],
   };
   for (const [key, ok] of Object.entries(allowed)) {
-    const bad = importsOf(files[key as keyof Files]).filter((i) => !ok.includes(i) && !(key === 'impl' && i.startsWith('node:')));
-    if (bad.length > 0) return `${names[key as keyof Files]} may not import ${bad.join(', ')}.`;
+    const bad = importsOf(files[key as keyof SampleFiles]).filter((i) => !ok.includes(i) && !(key === 'impl' && i.startsWith('node:')));
+    if (bad.length > 0) return `${names[key as keyof SampleFiles]} may not import ${bad.join(', ')}.`;
   }
-  if (/\bimport\s*\(/.test(files.bench)) return `${names.bench} must import the module once at the top; loading it inside run would be timed.`;
-  if (/Math\.random|Date\.now|performance\.now/.test(files.bench)) return `${names.bench} must use random() only, not Math.random or a clock.`;
+  return reviewBench(names.bench, files.bench);
+}
+
+export function reviewBench(name: string, source: string): string | undefined {
+  if (/\bimport\s*\(/.test(source)) return `${name} must import the module once at the top; loading it inside run would be timed.`;
+  if (/Math\.random|Date\.now|performance\.now/.test(source)) return `${name} must use random() only, not Math.random or a clock.`;
   return undefined;
+}
+
+/** A course in the sample repository: a small module of its own under src/<id>. */
+export function sampleTrack(id: string, plan: Plan): Track {
+  const f = courseFiles(id);
+  const suite = (name: string): CheckSpec => ({ ...HOLDOUT_CHECK, name, args: ['vitest', 'run', name] });
+  return {
+    files: f,
+    engineFiles: { 'bench/run.ts': BENCH_RUNNER },
+    impl: f.impl,
+    blank: blankImpl({ name: id, interfaceFile: f.index, implFile: f.impl }),
+    prompt: (feedback) => coursePrompt(id, plan, feedback),
+    review: (files) => reviewFiles(id, files as SampleFiles),
+    typecheck: BUILD_CHECKS[1]!,
+    contract: suite(`tests/${id}`),
+    holdout: suite(`holdout/${id}`),
+    race: (scenario) => ['--expose-gc', '--import', 'tsx', 'bench/run.ts', '--seam', id, '--scenario', scenario, '--runs', '5', '--warmup', '3', '--seed', '1'],
+  };
 }
 
 export class CourseBuilder {
   constructor(private readonly deps: CourseDeps) {}
 
-  private check(dir: string, name: string, args: string[], timeoutMs = 300_000): ReturnType<typeof runCheck> {
-    return runCheck(this.deps.exec, dir, { name, cmd: 'npx', args, timeoutMs }, this.deps.sandboxEnv);
+  private check(dir: string, spec: CheckSpec): ReturnType<typeof runCheck> {
+    return runCheck(this.deps.exec, dir, spec, this.deps.sandboxEnv);
   }
 
   /** Writes, proves and publishes the course. The branch it returns is what every contender starts from. */
-  async build(id: string, plan: Plan): Promise<Course> {
+  async build(id: string, plan: Plan, track: Track = sampleTrack(id, plan)): Promise<Course> {
     const { git, repoUrl, repoDir, workdir } = this.deps;
     const branch = `arena/course/${id}`;
     const dir = join(workdir, 'course', id);
     await git.ensureClone(repoUrl, repoDir);
     await git.createWorktree(repoDir, 'main', branch, dir);
-    await mkdir(join(dir, 'bench'), { recursive: true });
-    await writeFile(join(dir, 'bench/run.ts'), BENCH_RUNNER, 'utf8');
+    await this.writeEngineFiles(track, dir);
     const installed = await installDependencies(this.deps.exec, dir, [], this.deps.sandboxEnv);
     if (!installed.ok) throw new ScoutError(`npm install failed: ${installed.output.slice(-300)}`);
+    await track.prepare?.(dir);
 
     let feedback: string | undefined;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       this.deps.onStep('writing', attempt);
-      const res = await askAgent(this.deps.agent, { worktree: dir, prompt: coursePrompt(id, plan, feedback), timeoutSec: 900, logDir: this.deps.logDir, attempt });
-      feedback = await this.prove(id, plan, dir, attempt);
+      const res = await askAgent(this.deps.agent, { worktree: dir, prompt: track.prompt(feedback), timeoutSec: 900, logDir: this.deps.logDir, attempt });
+      feedback = await this.prove(track, plan, dir, attempt);
       if (!feedback) return this.publish(id, plan, dir, branch, attempt);
       if (res.error) feedback = `${feedback}\n(${res.error})`;
     }
     throw new ScoutError(`The scout could not set up a fair course in ${MAX_ATTEMPTS} tries. Last problem: ${feedback?.split('\n')[0] ?? 'unknown'}`);
   }
 
-  private async read(id: string, dir: string): Promise<Files> {
-    const entries = Object.entries(courseFiles(id)).map(async ([key, file]) => [key, await readFile(join(dir, file), 'utf8').catch(() => '')] as const);
-    return Object.fromEntries(await Promise.all(entries)) as unknown as Files;
+  private async writeEngineFiles(track: Track, dir: string): Promise<void> {
+    for (const [file, content] of Object.entries(track.engineFiles)) {
+      await mkdir(dirname(join(dir, file)), { recursive: true });
+      await writeFile(join(dir, file), content, 'utf8');
+    }
+  }
+
+  private async read(track: Track, dir: string): Promise<Files> {
+    const entries = Object.entries(track.files).map(async ([key, file]) => [key, await readFile(join(dir, file), 'utf8').catch(() => '')] as const);
+    return Object.fromEntries(await Promise.all(entries));
   }
 
   /** Everything the arena relies on, checked by the engine and not taken from the scout's word. */
-  private async prove(id: string, plan: Plan, dir: string, attempt: number): Promise<string | undefined> {
-    const files = await this.read(id, dir);
-    const wrong = reviewFiles(id, files);
+  private async prove(track: Track, plan: Plan, dir: string, attempt: number): Promise<string | undefined> {
+    const written = await this.read(track, dir);
+    const files = track.tidy?.(written) ?? written;
+    for (const [key, file] of Object.entries(track.files)) if (files[key] !== written[key]) await writeFile(join(dir, file), files[key] ?? '', 'utf8');
+    const wrong = track.review(files);
     if (wrong) return wrong;
-    await this.undoOthers(id, dir);
+    await this.undoOthers(track, dir);
     this.deps.onStep('types', attempt);
-    const types = await this.check(dir, 'typecheck', BUILD_CHECKS[1]!.args);
-    if (!types.ok) return `npx tsc --noEmit failed:\n${types.output}`;
+    if (track.typecheck) {
+      const types = await this.check(dir, track.typecheck);
+      if (!types.ok) return `npx tsc --noEmit failed:\n${types.output}`;
+    }
     this.deps.onStep('tests', attempt);
-    const tests = await this.suite(dir, `tests/${id}`, MIN_TESTS.contract);
+    const tests = await this.suite(dir, track.contract, MIN_TESTS.contract);
     if (tests) return tests;
     this.deps.onStep('hidden', attempt);
-    const hidden = await this.suite(dir, `holdout/${id}`, MIN_TESTS.holdout);
+    const hidden = await this.suite(dir, track.holdout, MIN_TESTS.holdout);
     if (hidden) return hidden;
-    const toothless = await this.toothless(id, dir, files.impl);
+    const toothless = await this.toothless(track, dir);
     if (toothless) return toothless;
-    const unfair = await this.dropUnfair(id, plan, dir, attempt);
+    const unfair = await this.dropUnfair(track, plan, dir, attempt);
     if (unfair) return unfair;
     this.deps.onStep('races', attempt);
-    return this.races(id, plan, dir);
+    return this.races(track, plan, dir);
   }
 
   /** Whatever else the scout touched goes back to how the engine left it. */
-  private async undoOthers(id: string, dir: string): Promise<void> {
+  private async undoOthers(track: Track, dir: string): Promise<void> {
     await this.deps.git.restorePaths(dir, 'main', ['.']);
-    const keep = Object.values(courseFiles(id)).flatMap((f) => ['-e', `/${f}`]);
+    const keep = Object.values(track.files).flatMap((f) => ['-e', `/${f}`]);
     await this.deps.exec('git', ['clean', '-fdq', ...keep], { cwd: dir, timeoutMs: 60_000 });
-    await writeFile(join(dir, 'bench/run.ts'), BENCH_RUNNER, 'utf8');
+    await this.writeEngineFiles(track, dir);
   }
 
-  private async suite(dir: string, filter: string, min: number): Promise<string | undefined> {
-    const res = await this.check(dir, filter, [...HOLDOUT_CHECK.args.slice(0, 2), filter]);
-    if (!res.ok) return `The reference implementation fails ${filter}:\n${res.output}`;
+  private async suite(dir: string, spec: CheckSpec, min: number): Promise<string | undefined> {
+    const filter = spec.name;
+    const res = await this.check(dir, spec);
+    if (!res.ok) return `The code that is there now fails the ${filter} tests:\n${res.output}`;
     const n = passedTests(res.output);
     return n < min ? `${filter} has only ${n} tests; at least ${min} are needed.` : undefined;
   }
 
   /** Audits the tests and switches the unfair ones off. Too few left means the scout has to write more. */
-  private async dropUnfair(id: string, plan: Plan, dir: string, attempt: number): Promise<string | undefined> {
-    const f = courseFiles(id);
-    const files = await this.read(id, dir);
+  private async dropUnfair(track: Track, plan: Plan, dir: string, attempt: number): Promise<string | undefined> {
+    const f = track.files;
+    const files = await this.read(track, dir);
     const unfair = await this.audit(plan, files, dir, attempt);
     if (unfair.length === 0) return undefined;
     const list = unfair.map((u) => `- ${u.test}: ${u.why}`).join('\n');
     const titles = unfair.map((u) => u.test);
-    const [contract, holdout] = [skipTests(files.contract, titles), skipTests(files.holdout, titles)];
+    const [contract, holdout] = [skipTests(files.contract ?? '', titles), skipTests(files.holdout ?? '', titles)];
     if (contract === files.contract && holdout === files.holdout) return `These tests demand results the rules do not decide. Delete them:\n${list}`;
-    await writeFile(join(dir, f.contract), contract, 'utf8');
-    await writeFile(join(dir, f.holdout), holdout, 'utf8');
-    const few = (await this.suite(dir, `tests/${id}`, MIN_TESTS.contract)) ?? (await this.suite(dir, `holdout/${id}`, MIN_TESTS.holdout));
+    await writeFile(join(dir, f.contract ?? ''), contract, 'utf8');
+    await writeFile(join(dir, f.holdout ?? ''), holdout, 'utf8');
+    const few = (await this.suite(dir, track.contract, MIN_TESTS.contract)) ?? (await this.suite(dir, track.holdout, MIN_TESTS.holdout));
     return few && `${few}\nThese decide cases the rules leave open, so they were switched off:\n${list}\nDelete them and add tests that use other values for the same rules.`;
   }
 
@@ -300,7 +352,7 @@ export class CourseBuilder {
   private async audit(plan: Plan, files: Files, dir: string, attempt: number): Promise<Unfair[]> {
     const read = async (_: unknown, reader: number): Promise<Unfair[] | undefined> => {
       const logDir = join(this.deps.logDir, `audit-${attempt}-${reader + 1}`);
-      const res = await askAgent(this.deps.agent, { worktree: dir, prompt: auditPrompt(plan, files.contract, files.holdout), timeoutSec: 90, logDir, attempt: 1, answerOnly: true });
+      const res = await askAgent(this.deps.agent, { worktree: dir, prompt: auditPrompt(plan, files.contract ?? '', files.holdout ?? ''), timeoutSec: 90, logDir, attempt: 1, answerOnly: true });
       return res.exitCode === 0 ? parseAudit(res.finalText) : undefined;
     };
     const answers = (await Promise.all(Array.from({ length: READERS.ask }, read))).filter((a) => a !== undefined);
@@ -309,20 +361,19 @@ export class CourseBuilder {
   }
 
   /** Tests that pass without an implementation would let anything through. */
-  private async toothless(id: string, dir: string, impl: string): Promise<string | undefined> {
-    const f = courseFiles(id);
-    const file = join(dir, f.impl);
-    await writeFile(file, blankImpl({ name: id, interfaceFile: f.index, implFile: f.impl }), 'utf8');
-    const res = await this.check(dir, 'blank', ['vitest', 'run', `tests/${id}`]);
+  private async toothless(track: Track, dir: string): Promise<string | undefined> {
+    const file = join(dir, track.impl);
+    const impl = await readFile(file, 'utf8');
+    await writeFile(file, track.blank, 'utf8');
+    const res = await this.check(dir, track.contract);
     await writeFile(file, impl, 'utf8');
-    return res.ok ? `${f.contract} passes even with an empty implementation. The tests must call the module.` : undefined;
+    return res.ok ? `${track.files.contract} passes even with an empty implementation. The tests must call the module.` : undefined;
   }
 
-  private async races(id: string, plan: Plan, dir: string): Promise<string | undefined> {
+  private async races(track: Track, plan: Plan, dir: string): Promise<string | undefined> {
     for (const scenario of plan.races.map(scenarioName)) {
-      const args = ['--expose-gc', '--import', 'tsx', 'bench/run.ts', '--seam', id, '--scenario', scenario, '--runs', '5', '--warmup', '3', '--seed', '1'];
-      const res = await this.deps.exec('node', args, { cwd: dir, timeoutMs: 60_000, env: this.deps.sandboxEnv });
-      if (res.code !== 0) return `Scenario ${scenario} in bench/${id}.ts failed:\n${res.timedOut ? 'it took longer than a minute' : res.stderr.slice(-1500)}`;
+      const res = await this.deps.exec('node', track.race(scenario), { cwd: dir, timeoutMs: 60_000, env: this.deps.sandboxEnv });
+      if (res.code !== 0) return `Scenario ${scenario} in ${track.files.bench} failed:\n${res.timedOut ? 'it took longer than a minute' : res.stderr.slice(-1500)}`;
       const samples = [...parseBenchOutput(res.stdout).samplesMs].sort((a, b) => a - b);
       const middle = samples[Math.floor(samples.length / 2)] ?? 0;
       if (middle < RUN_MS.min || middle > RUN_MS.max) return `Scenario ${scenario}: one run takes ${middle.toFixed(3)} ms. Change its amount of work so one run takes about 1 to 20 ms.`;

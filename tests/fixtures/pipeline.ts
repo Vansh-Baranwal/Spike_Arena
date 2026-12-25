@@ -49,6 +49,16 @@ export class FakeWorkspace implements Workspace {
   async listFiles(_repo: string, _ref: string, dir: string): Promise<string[]> {
     return Object.keys(BASE).filter((f) => f.startsWith(`${dir}/`));
   }
+  async listWorking(): Promise<string[]> {
+    return [];
+  }
+  async changedFiles(): Promise<string[]> {
+    return [];
+  }
+  async undoFiles(): Promise<void> {}
+  async patch(): Promise<string> {
+    return '';
+  }
   async commitAll(): Promise<string> {
     return `sha${++this.sha}`;
   }
@@ -147,6 +157,7 @@ export async function harness(opts: HarnessOptions = {}): Promise<Harness> {
   const pipeline = new DecisionPipeline({
     agent,
     gate,
+    rules: { inspect: async () => ({ issues: [], cognitiveComplexity: 0 }) },
     git,
     bench,
     exec,

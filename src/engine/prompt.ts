@@ -1,4 +1,5 @@
 import type { Decision } from '../core/schema/decision.js';
+import { vitestCheck } from './project/tools.js';
 
 export const MAX_FEEDBACK_CHARS = 6000;
 
@@ -29,6 +30,7 @@ export function truncateFeedback(text: string, max = MAX_FEEDBACK_CHARS): string
 export function buildContenderPrompt(decision: Decision, contenderId: string, retryFeedback?: string): string {
   const contender = decision.contenders.find((c) => c.id === contenderId);
   if (!contender) throw new Error(`unknown contender ${contenderId} in decision ${decision.id}`);
+  if (decision.target.project) return projectPrompt(decision, contender, retryFeedback);
   const seam = seamOf(decision);
   const packages = contender.packages ?? [];
   const lines = [
@@ -53,5 +55,33 @@ export function buildContenderPrompt(decision: Decision, contenderId: string, re
   if (retryFeedback) {
     lines.push('', 'Your previous attempt did not qualify. Fix exactly this:', truncateFeedback(retryFeedback));
   }
+  return `${lines.join('\n')}\n`;
+}
+
+/** The same task inside a copy of someone's own project. */
+function projectPrompt(decision: Decision, contender: Decision['contenders'][number], retryFeedback?: string): string {
+  const { project, interface: entry, contract_tests: contract } = decision.target;
+  const packages = contender.packages ?? [];
+  const target = project?.target ?? '';
+  const check = vitestCheck('contract');
+  const lines = [
+    'You are building ONE option for an engineering decision, inside this copy of a real project only.',
+    `Decision: ${decision.question}`,
+    `Your option: ${contender.id} - ${contender.brief}`,
+    'Rules:',
+    `- Change ${target} so that it works the way your option says. Read it first, and read the files that import it.`,
+    `- The rest of the project imports ${entry}. Keep every export of it: the same names, parameters and results.`,
+    `- You may change ${target} and the dependencies in package.json. Every other change is undone, tests included.`,
+    `- ALL tests in ${contract} must pass. More tests that you cannot see check the same behaviour.`,
+    `  Run the visible ones with: ${check.cmd} ${check.args.map((a) => (/[\s"]/.test(a) ? JSON.stringify(a.replace(/\\/g, '/')) : a.replace(/\\/g, '/'))).join(' ')}`,
+    ...(project?.types ? ['- npx tsc --noEmit must pass.'] : []),
+    ...(project?.tests ? ["- The project's own tests must pass: npm test."] : []),
+    packages.length > 0 ? `- Already installed for you: ${packages.join(', ')}. Use it. Do not run npm install.` : '- All project dependencies are already installed.',
+    '- Do NOT add other dependencies unless your option cannot work without one. Then pin it and name the registry:',
+    '  npm install --save-exact <name>@<version> --registry=https://registry.npmjs.org (any other form is blocked).',
+    "- Follow the style of the project. Sonar's rules check the code and allow no new issue: no smells, no duplication, small functions.",
+    '- When done, print a one-paragraph summary of what you changed and any trade-offs.',
+  ];
+  if (retryFeedback) lines.push('', 'Your previous attempt did not qualify. Your code is still there. Fix exactly this:', truncateFeedback(retryFeedback));
   return `${lines.join('\n')}\n`;
 }

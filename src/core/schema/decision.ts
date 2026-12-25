@@ -16,6 +16,7 @@ const ContenderSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Contender id must be kebab-case'),
   brief: z.string().min(1),
   packages: z.array(z.string().regex(PACKAGE_SPEC, 'packages entries must look like name or name@version')).optional(),
+  baseline: z.boolean().optional(),
 });
 
 const BenchmarkSchema = z.object({
@@ -42,6 +43,7 @@ const TargetSchema = z.object({
   base_ref: z.string().min(1),
   interface: z.string().min(1),
   contract_tests: z.string().min(1),
+  project: z.object({ path: z.string().min(1), target: z.string().min(1), types: z.boolean(), tests: z.boolean() }).optional(),
 });
 
 const DecisionFileSchema = z.object({
@@ -67,12 +69,23 @@ export interface Decision {
     base_ref: string;
     interface: string;
     contract_tests: string;
+    /** Set when the contest is about a folder on this computer instead of the sample repository. */
+    project?: {
+      path: string;
+      /** The folder or file the options may change. */
+      target: string;
+      /** The project's own type check and tests passed before the contest, so every option has to pass them too. */
+      types: boolean;
+      tests: boolean;
+    };
   };
   contenders: Array<{
     id: string;
     brief: string;
     /** npm packages the option needs; installed for the coding agent before it starts. */
     packages?: string[];
+    /** The code as it is now: it races, but nobody builds it. */
+    baseline?: boolean;
   }>;
   benchmark: {
     scenarios: string[];

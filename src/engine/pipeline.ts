@@ -1,10 +1,11 @@
-import { readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { cpus, platform, release, totalmem } from 'node:os';
 import { join } from 'node:path';
 import type { Bench } from '../adapters/bench/runner.js';
-import type { CodingAgent } from '../adapters/coding-agent/types.js';
+import type { BuildResult, CodingAgent } from '../adapters/coding-agent/types.js';
 import type { Workspace } from '../adapters/git/worktrees.js';
 import type { ExecFn } from '../adapters/process.js';
+import { rulesGate, type CodeRules } from '../adapters/quality-gate/sonar-rules.js';
 import { gateFeedback, type QualityGate } from '../adapters/quality-gate/types.js';
 import { freezeArtifacts, verifyFrozen } from '../core/freeze/freeze.js';
 import type { Evidence } from '../core/report/evidence.js';
@@ -15,6 +16,10 @@ import { transitionContender, transitionDecision, type ContenderEvent, type Deci
 import { BUILD_CHECKS, HOLDOUT_CHECK, holdoutFeedback, runCheck } from './checks.js';
 import { toContenderEvidence } from './evidence.js';
 import { ciWidthPct, computeMetrics, groupByScenario, metricValue, p95Interval, samplesOf, usableCriteria, type ContenderMetrics } from './metrics.js';
+import { borrowedPackages, changedManifest, CONTRACT, HOLDOUT, INSTALL, mayChange, OWN_TESTS, quietEnv, REFEREE_FILES, sourcesOf, typecheckOf } from './project/ground.js';
+import { isCode, isInside, isTest } from './project/survey.js';
+import { projectAsItWas } from './project/apply.js';
+import { bundleArgs, COURSE, COURSE_FILES, TSX_URL } from './project/tools.js';
 import { buildContenderPrompt, seamOf } from './prompt.js';
 import { writeJsonAtomic } from './store/atomic.js';
 import type { BuildEntry, CheckResult, ContenderRecord, DecisionRecord, RunStore } from './store/run-store.js';
@@ -27,6 +32,8 @@ export interface RunLog {
 export interface PipelineDeps {
   agent: CodingAgent;
   gate: QualityGate;
+  /** Judges code that stays on this computer. */
+  rules: CodeRules;
   git: Workspace;
   bench: Bench;
   exec: ExecFn;
@@ -57,6 +64,8 @@ export function benchPlan(decision: Decision, quick: boolean): { batchRuns: numb
 export function totalSteps(decision: Decision): number {
   return decision.contenders.length + 4;
 }
+
+type Project = NonNullable<Decision['target']['project']>;
 
 const repoName = (url: string): string => url.replace(/\.git$/, '').split(/[/\\]/).filter(Boolean).at(-1) ?? 'target';
 
@@ -125,6 +134,7 @@ export class DecisionPipeline {
     await git.ensureClone(decision.target.repo, repo);
     const seam = seamOf(decision);
     const base = decision.target.base_ref;
+    if (decision.target.project) return this.projectReferee(decision, rec, decision.target.project);
     const contractDir = decision.target.contract_tests.split('/').slice(0, -1).join('/');
     const visible = [seam.interfaceFile, ...(await git.listFiles(repo, base, contractDir))];
     const holdout = (await git.listFiles(repo, base, 'holdout')).filter((f) => f.includes(seam.name));
@@ -132,12 +142,26 @@ export class DecisionPipeline {
     const files = await Promise.all(
       [...new Set([...visible, ...holdout, ...bench])].map(async (path) => ({ path, content: normaliseEol(await git.showFile(repo, base, path)) })),
     );
+    await this.lock(decision, rec, files, { visible: visible.length, holdout: holdout.length, bench: bench.length });
+  }
+
+  /** In someone's project the arena's own files are locked, and so are the project's tests inside the target. */
+  private async projectReferee(decision: Decision, rec: DecisionRecord, project: Project): Promise<void> {
+    const repo = this.repoDir(decision);
+    const base = decision.target.base_ref;
+    const own = (await this.deps.git.listFiles(repo, base, project.target)).filter(isTest);
+    const files = await Promise.all([...REFEREE_FILES, ...own].map(async (path) => ({ path, content: normaliseEol(await this.deps.git.showFile(repo, base, path)) })));
+    await this.lock(decision, rec, files, { visible: 1 + own.length, holdout: 1, bench: 2 });
+  }
+
+  private async lock(decision: Decision, rec: DecisionRecord, files: { path: string; content: string }[], count: { visible: number; holdout: number; bench: number }): Promise<void> {
+    const seam = seamOf(decision);
     const frozen = freezeArtifacts(files);
-    rec.referee = { frozen, visibleFiles: visible.length, holdoutFiles: holdout.length, seam: seam.name, implFile: seam.implFile };
+    rec.referee = { frozen, visibleFiles: count.visible, holdoutFiles: count.holdout, seam: seam.name, implFile: seam.implFile };
     await this.advance(rec, { type: 'REFEREE_COMPLETE' });
     await this.deps.log.event(
       'referee',
-      `decision=${decision.id} ${this.step(decision, 1)} frozen sha=${frozen.combined.slice(0, 12)} (${visible.length} visible, ${holdout.length} holdout, ${bench.length} bench files)`,
+      `decision=${decision.id} ${this.step(decision, 1)} frozen sha=${frozen.combined.slice(0, 12)} (${count.visible} visible, ${count.holdout} holdout, ${count.bench} bench files)`,
     );
   }
 
@@ -178,19 +202,34 @@ export class DecisionPipeline {
   private async prepareWorktree(decision: Decision, rec: DecisionRecord, c: ContenderRecord): Promise<void> {
     const { git } = this.deps;
     await git.createWorktree(this.repoDir(decision), decision.target.base_ref, c.branch, c.worktree);
+    const project = decision.target.project;
     if (c.state === 'QUEUED') {
-      await writeBlankImpl(c.worktree, seamOf(decision));
+      if (project) c.rulesBefore = await this.deps.rules.inspect(c.worktree, await this.targetCode(c, project));
+      else await writeBlankImpl(c.worktree, seamOf(decision));
       await this.move(rec, c, { type: 'WORKTREE_READY' }, decision.budgets.tirion_max_attempts);
       return;
     }
     if (c.state === 'BUILDING' && (await git.isDirty(c.worktree))) {
       // crashed mid-build: throw away the half-written attempt in THIS worktree only, then redo it
       await git.resetWorktree(c.worktree, decision.target.base_ref);
-      await writeBlankImpl(c.worktree, seamOf(decision));
+      if (!project) await writeBlankImpl(c.worktree, seamOf(decision));
       c.depsReady = false;
       await this.deps.store.saveDecision(rec);
       await this.deps.log.event('contender', `decision=${decision.id} contender=${c.id} attempt=${c.attempt} worktree reset after interrupted build`);
     }
+  }
+
+  /** The target's own code in this worktree, tests aside. */
+  private async targetCode(c: ContenderRecord, project: Project): Promise<string[]> {
+    return (await this.deps.git.listWorking(c.worktree, project.target)).filter((f) => isCode(f) && !isTest(f));
+  }
+
+  private isBaseline(decision: Decision, c: ContenderRecord): boolean {
+    return decision.contenders.find((x) => x.id === c.id)?.baseline === true;
+  }
+
+  private envOf(decision: Decision): NodeJS.ProcessEnv {
+    return decision.target.project ? quietEnv(this.deps.sandboxEnv) : this.deps.sandboxEnv;
   }
 
   private lastFailure(c: ContenderRecord): string | undefined {
@@ -201,7 +240,7 @@ export class DecisionPipeline {
   private async dependenciesReady(decision: Decision, rec: DecisionRecord, c: ContenderRecord): Promise<boolean> {
     if (c.depsReady) return true;
     const packages = decision.contenders.find((x) => x.id === c.id)?.packages ?? [];
-    const res = await installDependencies(this.deps.exec, c.worktree, packages, this.deps.sandboxEnv);
+    const res = await installDependencies(this.deps.exec, c.worktree, packages, this.envOf(decision));
     if (res.ok) {
       c.depsReady = true;
       await this.deps.store.saveDecision(rec);
@@ -217,16 +256,10 @@ export class DecisionPipeline {
   private async attempt(decision: Decision, rec: DecisionRecord, c: ContenderRecord, k: number): Promise<void> {
     if (!(await this.dependenciesReady(decision, rec, c))) return;
     const max = decision.budgets.tirion_max_attempts;
-    const prompt = buildContenderPrompt(decision, c.id, this.lastFailure(c));
-    await rm(join(c.worktree, 'holdout'), { recursive: true, force: true }); // hidden from the contender
+    const holdout = decision.target.project ? COURSE_FILES.holdout : 'holdout';
+    await rm(join(c.worktree, holdout), { recursive: true, force: true }); // hidden from the contender
     await this.deps.log.event('tirion', `decision=${decision.id} contender=${c.id} ${this.step(decision, k)} attempt=${c.attempt}/${max} BUILD_START`);
-    const build = await this.deps.agent.build({
-      worktree: c.worktree,
-      prompt,
-      timeoutSec: decision.budgets.build_timeout_min * 60,
-      logDir: join(this.deps.store.dir, 'tirion', decision.id, c.id),
-      attempt: c.attempt,
-    });
+    const build = await this.write(decision, c);
     const mins = Math.floor(build.durationMs / 60000);
     const secs = Math.round((build.durationMs % 60000) / 1000);
     await this.deps.log.event(
@@ -252,6 +285,18 @@ export class DecisionPipeline {
     await this.settle(decision, rec, c, entry, event);
   }
 
+  /** The coding agent's turn. The code as it is now is already written. */
+  private async write(decision: Decision, c: ContenderRecord): Promise<Omit<BuildResult, 'finalText' | 'stdoutPath' | 'stderrPath'>> {
+    if (this.isBaseline(decision, c)) return { exitCode: 0, timedOut: false, durationMs: 0, outcome: 'baseline', model: 'none' };
+    return this.deps.agent.build({
+      worktree: c.worktree,
+      prompt: buildContenderPrompt(decision, c.id, this.lastFailure(c)),
+      timeoutSec: decision.budgets.build_timeout_min * 60,
+      logDir: join(this.deps.store.dir, 'tirion', decision.id, c.id),
+      attempt: c.attempt,
+    });
+  }
+
   /** Applies the outcome of an attempt: next state, and the disqualification reason when the budget is spent. */
   private async settle(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, event: ContenderEvent): Promise<void> {
     await this.move(rec, c, event, decision.budgets.tirion_max_attempts);
@@ -268,7 +313,8 @@ export class DecisionPipeline {
   private async verify(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number): Promise<ContenderEvent> {
     const who = `decision=${decision.id} contender=${c.id}`;
     const max = decision.budgets.tirion_max_attempts;
-    const env = this.deps.sandboxEnv;
+    const env = this.envOf(decision);
+    if (decision.target.project) return this.verifyProject(decision, rec, c, entry, k, decision.target.project);
     if (await this.implUnchanged(decision, c)) {
       entry.checks.changed = { ok: false, output: 'implementation file unchanged' };
       return this.fail(who, entry, 'BUILD_FAILED', c.attempt, this.noChangeFeedback(decision, c));
@@ -287,18 +333,70 @@ export class DecisionPipeline {
     return this.afterBuild(decision, rec, c, entry, k);
   }
 
+  /** Keeps only what the option was allowed to change, then checks it like any other option. */
+  private async verifyProject(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number, project: Project): Promise<ContenderEvent> {
+    const who = `decision=${decision.id} contender=${c.id}`;
+    const { git, exec } = this.deps;
+    const base = decision.target.base_ref;
+    const env = this.envOf(decision);
+    const failed = (failure: string): ContenderEvent => this.fail(who, entry, 'BUILD_FAILED', c.attempt, failure);
+    const install = await this.check(who, entry, 'install', () => runCheck(exec, c.worktree, INSTALL, env));
+    if (!install.ok) return failed(`install failed:\n${install.output}`);
+    const hasLock = (await git.listFiles(this.repoDir(decision), base, 'package-lock.json')).length > 0;
+    const changed = await git.changedFiles(c.worktree, base);
+    const kept = changed.filter((f) => mayChange(project, f) && (hasLock || f !== 'package-lock.json'));
+    await git.undoFiles(c.worktree, base, changed.filter((f) => !kept.includes(f)));
+    const code = kept.filter((f) => isInside(f, project.target));
+    if (!this.isBaseline(decision, c)) {
+      const wrong = await this.wrongOption(decision, c, code, kept);
+      if (wrong) {
+        entry.checks[wrong.check] = { ok: false, output: wrong.why };
+        return failed(wrong.why);
+      }
+    }
+    c.commitSha = await git.commitAll(c.worktree, `arena: ${decision.id}/${c.id} attempt ${c.attempt}`);
+    if (project.types) {
+      const types = await this.check(who, entry, 'typecheck', () => runCheck(exec, c.worktree, typecheckOf(c.worktree), env));
+      if (!types.ok) return failed(`typecheck failed:\n${types.output}`);
+    }
+    await this.move(rec, c, { type: 'BUILD_SUCCESS' }, decision.budgets.tirion_max_attempts);
+    return this.afterBuild(decision, rec, c, entry, k);
+  }
+
+  /** Why these changes cannot count. "changed": the option was not built at all; "allowed": it was, but broke the rules. */
+  private async wrongOption(decision: Decision, c: ContenderRecord, code: string[], kept: string[]): Promise<{ check: 'changed' | 'allowed'; why: string } | undefined> {
+    const target = decision.target.project?.target ?? '';
+    const option = decision.contenders.find((x) => x.id === c.id);
+    if (code.length === 0) return { check: 'changed', why: `No implementation: nothing in ${target} was changed. Build your option there (${option?.brief ?? c.id}).` };
+    const sources = await sourcesOf(c.worktree, code);
+    const packages = option?.packages ?? [];
+    if (!usesPackages(sources.join('\n'), packages)) return { check: 'changed', why: `Wrong option: your changes in ${target} import none of ${packages.join(', ')}. Use that library.` };
+    const borrowed = borrowedPackages(c.worktree, sources);
+    if (borrowed.length > 0) return { check: 'allowed', why: `The project does not have these packages: ${borrowed.join(', ')}. Install them with npm install --save-exact, or do without.` };
+    if (kept.includes('package.json')) {
+      const before = await this.deps.git.showFile(this.repoDir(decision), decision.target.base_ref, 'package.json');
+      if (changedManifest(before, await readFile(join(c.worktree, 'package.json'), 'utf8').catch(() => ''))) return { check: 'allowed', why: 'package.json was changed in more than its dependencies. Restore the rest.' };
+    }
+    return undefined;
+  }
+
   /** Contract tests, hidden holdout tests and the tamper check, then the SonarQube gate. */
   private async afterBuild(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number): Promise<ContenderEvent> {
     const who = `decision=${decision.id} contender=${c.id}`;
     const max = decision.budgets.tirion_max_attempts;
-    const env = this.deps.sandboxEnv;
-    const contractSpec = BUILD_CHECKS[2];
+    const env = this.envOf(decision);
+    const project = decision.target.project;
+    const contractSpec = project ? CONTRACT : BUILD_CHECKS[2];
     if (contractSpec) {
       const contract = await this.check(who, entry, 'contract', () => runCheck(this.deps.exec, c.worktree, contractSpec, env));
       if (!contract.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, `contract tests failed:\n${contract.output}`);
     }
-    await this.deps.git.restorePaths(c.worktree, decision.target.base_ref, ['holdout']);
-    const holdout = await this.check(who, entry, 'holdout', () => runCheck(this.deps.exec, c.worktree, HOLDOUT_CHECK, env));
+    if (project?.tests) {
+      const own = await this.check(who, entry, 'project', () => runCheck(this.deps.exec, c.worktree, OWN_TESTS, env));
+      if (!own.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, `the project's own tests failed (npm test):\n${own.output}`);
+    }
+    await this.deps.git.restorePaths(c.worktree, decision.target.base_ref, [project ? COURSE_FILES.holdout : 'holdout']);
+    const holdout = await this.check(who, entry, 'holdout', () => runCheck(this.deps.exec, c.worktree, project ? HOLDOUT : HOLDOUT_CHECK, env));
     if (!holdout.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, holdoutFeedback(holdout));
     const tamper = await this.check(who, entry, 'tamper', () => this.tamperCheck(rec, c));
     if (!tamper.ok) return this.fail(who, entry, 'CONTRACT_FAILED', c.attempt, tamper.output);
@@ -352,6 +450,7 @@ export class DecisionPipeline {
   /** Push, PR and gate. Any failure here fails this attempt (and can be retried); it never stops the decision. */
   private async gateCheck(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number): Promise<ContenderEvent> {
     const who = `decision=${decision.id} contender=${c.id}`;
+    if (decision.target.project) return this.rulesCheck(decision, rec, c, entry, k, decision.target.project);
     if (await this.implUnchanged(decision, c)) return this.fail(who, entry, 'GATE_FAILED', c.attempt, this.noChangeFeedback(decision, c));
     try {
       return await this.pushAndGate(decision, rec, c, entry, k, who);
@@ -359,6 +458,21 @@ export class DecisionPipeline {
       entry.checks.publish = { ok: false, output: (err as Error).message.slice(0, 500) };
       return this.fail(who, entry, 'GATE_FAILED', c.attempt, `pull request or SonarQube step failed: ${(err as Error).message.slice(0, 500)}`);
     }
+  }
+
+  /** Sonar's rules on this computer: the code of a private project is not uploaded. */
+  private async rulesCheck(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number, project: Project): Promise<ContenderEvent> {
+    const who = `decision=${decision.id} contender=${c.id}`;
+    const { gate, fresh } = rulesGate(c.rulesBefore ?? { issues: [], cognitiveComplexity: 0 }, await this.deps.rules.inspect(c.worktree, await this.targetCode(c, project)));
+    c.gate = gate;
+    entry.checks.gate = { ok: gate.passed, output: gate.rawRef };
+    await this.deps.log.event('sonar', `${who} ${this.step(decision, k)} gate=${gate.status} issues=${gate.issues.length} new=${fresh.length}`);
+    if (!gate.passed) return this.fail(who, entry, 'GATE_FAILED', c.attempt, gateFeedback({ ...gate, issues: fresh }));
+    const dir = join(this.deps.reportsDir, this.deps.store.runId, decision.id);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, `${c.id}.patch`), await this.deps.git.patch(c.worktree, projectAsItWas(decision), ['.', `:(exclude)${COURSE}`]), 'utf8');
+    await this.deps.store.saveDecision(rec);
+    return { type: 'GATE_PASSED' };
   }
 
   private async pushAndGate(decision: Decision, rec: DecisionRecord, c: ContenderRecord, entry: BuildEntry, k: number, who: string): Promise<ContenderEvent> {
@@ -385,6 +499,10 @@ export class DecisionPipeline {
 
   /** Minified ESM bundle size of the seam (interface + implementation + dependencies), in KB. */
   private async bundleKb(decision: Decision, c: ContenderRecord): Promise<number | undefined> {
+    if (decision.target.project) {
+      const own = await this.deps.exec('node', bundleArgs(decision.target.interface), { cwd: c.worktree, timeoutMs: 120_000, env: this.envOf(decision) });
+      return own.code === 0 ? Math.round((Number(own.stdout) / 1024) * 100) / 100 : undefined;
+    }
     const res = await this.deps.exec(
       'npx',
       ['esbuild', decision.target.interface, '--bundle', '--minify', '--platform=node', '--format=esm', '--log-level=error'],
@@ -454,11 +572,12 @@ export class DecisionPipeline {
     try {
       const res = await this.deps.bench.runBatch({
         worktree: c.worktree,
-        seam: seamOf(decision).name,
+        seam: decision.target.project ? 'bench' : seamOf(decision).name,
         scenario,
         runs: plan.batchRuns,
         warmup: plan.warmup,
         seed: batch + 1,
+        ...(decision.target.project ? { script: COURSE_FILES.runner, loader: TSX_URL } : {}),
       });
       await this.deps.store.appendSamples(decision.id, c.id, { scenario, batch, ...res });
       c.benchBatchesDone[scenario] = batch + 1;
@@ -528,6 +647,7 @@ export class DecisionPipeline {
         id: decision.id,
         question: decision.question,
         targetRepo: decision.target.repo,
+        ...(decision.target.project ? { project: { path: decision.target.project.path, target: decision.target.project.target, tests: decision.target.project.tests } } : {}),
         baseRef: decision.target.base_ref,
         seam: seamOf(decision).name,
         criteria: decision.criteria,

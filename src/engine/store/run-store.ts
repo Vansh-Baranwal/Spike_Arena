@@ -4,6 +4,7 @@ import type { FrozenArtifacts } from '../../core/freeze/freeze.js';
 import type { VerdictResult } from '../../core/scoring/verdict.js';
 import type { ContenderState, DecisionState } from '../../core/state/machine.js';
 import type { GateResult } from '../../adapters/quality-gate/types.js';
+import type { RulesReport } from '../../adapters/quality-gate/sonar-rules.js';
 import { readJson, writeJsonAtomic } from './atomic.js';
 
 export interface RunRecord {
@@ -57,6 +58,8 @@ export interface ContenderRecord {
   disqualifiedReason?: string;
   /** Out of the race without a finished implementation ever being judged. */
   untested?: boolean;
+  /** What Sonar's rules say about the code before this option changed it. */
+  rulesBefore?: RulesReport;
   /** The option's packages are installed in the worktree. */
   depsReady?: boolean;
   benchBatchesDone: Record<string, number>;
