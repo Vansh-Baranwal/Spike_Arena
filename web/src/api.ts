@@ -31,7 +31,7 @@ export interface OptionRef { run: string; decision: string; option: string }
 
 export type Session =
   | { stage: 'idle'; error?: string }
-  | { stage: 'scouting' }
+  | { stage: 'planning' }
   | { stage: 'course'; step: string; attempt: number; plan: Plan }
   | { stage: 'running'; run?: RunData; canStop: boolean }
   | { stage: 'done'; run: RunData };
@@ -60,7 +60,7 @@ export const welcomed = (): Promise<Account> => post('./api/welcomed', {});
 export const folder = (path: string, files: boolean): Promise<Folder> => get('./api/folder', { path, files: files ? 'yes' : '' });
 export const apply = (what: OptionRef): Promise<Applied> => post('./api/apply', what);
 export const save = (what: OptionRef, folder: string): Promise<void> => post('./api/save', { ...what, folder });
-export const scout = (text: string, project?: { path: string; target: string }): Promise<Plan> => post('./api/scout', { text, ...project });
+export const spiky = (text: string, project?: { path: string; target: string }): Promise<Plan> => post('./api/spiky', { text, ...project });
 export const start = (what: { plan: Plan } | { decision: string }, quick: boolean): Promise<void> => post('./api/start', { ...what, quick });
 export const stop = (): Promise<void> => post('./api/stop', {});
 export const replay = (run: string, decision: string): Promise<RunData> => fetch(`./api/replay?${new URLSearchParams({ run, decision })}`).then((r) => answer<RunData>(r));

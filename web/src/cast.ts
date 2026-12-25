@@ -130,7 +130,7 @@ export const mole = `<g class="figure" transform="translate(6 -34)">
   <g class="quill" style="transform-origin:-20px -44px"><path d="M-22 -50C-14 -84 10 -108 30 -112C30 -88 8 -62 -16 -52Z" fill="#fff" ${line}/><path d="M-26 -42L10 -88" ${thin}/></g>
   <path d="M46 -54v-16h22v16Z" fill="#3f62e8" ${line}/>`;
 
-/** Scout: a fox with binoculars and a map, sent ahead to turn a question into a course. */
+/** Spiky: a fox with binoculars and a map, sent ahead to turn a question into a course. */
 export const fox = `<ellipse cx="-4" cy="2" rx="50" ry="8" fill="#2f6a35" opacity=".35"/><g class="figure">
   <g class="tail" style="transform-origin:-22px -30px"><path d="M-20 -26C-46 -14 -84 -34 -88 -66C-90 -92 -66 -98 -58 -78C-52 -62 -36 -56 -18 -50Z" fill="#f08a24" ${line}/><path d="M-88 -66C-90 -92 -66 -98 -58 -78C-68 -74 -78 -66 -88 -66Z" fill="#fff" ${line}/></g>
   <path d="M-16 -30V-5M14 -30V-5" ${line} stroke-width="19"/><path d="M-16 -30V-5M14 -30V-5" stroke="#4a2c1b" stroke-width="10" stroke-linecap="round"/><path d="M-26 0C-26 -11 -2 -12 0 0ZM5 0C5 -11 30 -12 32 0Z" fill="#4a2c1b" ${line}/>

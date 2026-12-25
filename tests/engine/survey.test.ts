@@ -6,7 +6,7 @@ import { LocalSonarRules, newIssues, rulesGate } from '../../src/adapters/qualit
 import { borrowedPackages, changedManifest, mayChange } from '../../src/engine/project/ground.js';
 import { reviewProjectFiles } from '../../src/engine/project/course.js';
 import { readPackage, survey, targetIn } from '../../src/engine/project/survey.js';
-import { parseReply, projectPlanPrompt } from '../../src/engine/scout/plan.js';
+import { parseReply, projectPlanPrompt } from '../../src/engine/spiky/plan.js';
 
 async function project(files: Record<string, string>): Promise<{ root: string; names: string[] }> {
   const root = await mkdtemp(join(tmpdir(), 'arena-survey-'));
@@ -77,7 +77,7 @@ describe('rules of a contest in a project', () => {
     expect(borrowedPackages(tmpdir(), ["import z from 'zod'; import fs from 'node:fs'; import path from 'path'; import x from './y.js'; import 'not-anywhere'"])).toEqual(['zod']);
   });
 
-  it('checks what the scout wrote', async () => {
+  it('checks what Spiky wrote', async () => {
     const { root, names } = await project({ 'src/s/index.ts': 'export const a = 1;' });
     const s = await survey(root, 'src/s', names);
     const from = "import { a } from '../src/s/index.js';";

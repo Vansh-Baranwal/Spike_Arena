@@ -10,7 +10,7 @@ coverage/
 dist/
 
 # questions asked in the arena screen stay on this computer
-decisions/scouted/
+decisions/spiky/
 
 # contests on your own projects quote your code
 reports/local-*/

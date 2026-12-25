@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import ts from 'typescript';
-import { ScoutError } from '../scout/errors.js';
+import { SpikyError } from '../spiky/errors.js';
 
 const CODE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST = /(?:\.|\/|^)(?:test|spec|__tests__|__mocks__)(?:\.|\/)/;
@@ -12,7 +12,7 @@ export const isCode = (file: string): boolean => CODE.test(file) && !file.endsWi
 export const isTest = (file: string): boolean => TEST.test(file);
 export const isInside = (file: string, target: string): boolean => file === target || file.startsWith(`${target}/`);
 
-/** What the scout knows about the part of a project that is up for change. */
+/** What Spiky knows about the part of a project that is up for change. */
 export interface Survey {
   path: string;
   name: string;
@@ -41,21 +41,21 @@ export function targetIn(path: string, target: string): string {
   const typed = target.trim();
   const rel = isAbsolute(typed) ? relative(resolve(path), resolve(typed)) : typed;
   const clean = posix.normalize(rel.replace(/\\/g, '/')).replace(/^\.\//, '').replace(/\/$/, '');
-  if (!clean || clean === '.') throw new ScoutError('Pick the part of the project to change, not the whole project.');
-  if (clean.startsWith('..') || isAbsolute(clean) || /^[a-z]:/i.test(clean)) throw new ScoutError('The target has to be inside the project folder.');
-  if (/(?:^|\/)(?:node_modules|\.git|\.arena-course)(?:\/|$)/.test(clean)) throw new ScoutError('That folder is not part of your own code.');
+  if (!clean || clean === '.') throw new SpikyError('Pick the part of the project to change, not the whole project.');
+  if (clean.startsWith('..') || isAbsolute(clean) || /^[a-z]:/i.test(clean)) throw new SpikyError('The target has to be inside the project folder.');
+  if (/(?:^|\/)(?:node_modules|\.git|\.arena-course)(?:\/|$)/.test(clean)) throw new SpikyError('That folder is not part of your own code.');
   return clean;
 }
 
 export async function readPackage(path: string): Promise<PackageJson> {
-  if (!isAbsolute(path)) throw new ScoutError('Give the full address of the project folder, for example D:\\my-shop.');
-  if (!(await stat(path).catch(() => undefined))?.isDirectory()) throw new ScoutError(`There is no folder ${path}.`);
+  if (!isAbsolute(path)) throw new SpikyError('Give the full address of the project folder, for example D:\\my-shop.');
+  if (!(await stat(path).catch(() => undefined))?.isDirectory()) throw new SpikyError(`There is no folder ${path}.`);
   const text = await readFile(join(path, 'package.json'), 'utf8').catch(() => undefined);
-  if (text === undefined) throw new ScoutError('No package.json in that folder. For now the arena works on JavaScript and TypeScript projects.');
+  if (text === undefined) throw new SpikyError('No package.json in that folder. For now the arena works on JavaScript and TypeScript projects.');
   try {
     return JSON.parse(text.replace(/^\uFEFF/, '')) as PackageJson;
   } catch {
-    throw new ScoutError('The package.json of that project cannot be read.');
+    throw new SpikyError('The package.json of that project cannot be read.');
   }
 }
 
@@ -90,7 +90,7 @@ function entryOf(target: string, code: readonly string[], imports: Map<string, s
   const uses = (file: string): number => [...imports.values()].filter((hits) => hits.includes(file)).length;
   const [first, second] = [...code].sort((a, b) => uses(b) - uses(a));
   if (first && (!second || uses(first) > uses(second))) return first;
-  throw new ScoutError(`It is not clear which file of ${target} the project uses. Pick one file instead of the folder.`);
+  throw new SpikyError(`It is not clear which file of ${target} the project uses. Pick one file instead of the folder.`);
 }
 
 /** Reads the target and everything around it. `files` are the ones in the snapshot, so nothing secret is among them. */
@@ -100,11 +100,11 @@ export async function survey(path: string, typedTarget: string, files: readonly 
   const target = targetIn(root, typedTarget);
   const inside = files.filter((f) => isInside(f, target));
   const code = inside.filter((f) => isCode(f) && !isTest(f));
-  if (inside.length > 0 && code.length === 0) throw new ScoutError(`There is no JavaScript or TypeScript code in ${target}.`);
-  if (code.length === 0 && existsSync(join(root, target))) throw new ScoutError(`${target} is empty or ignored by the project's .gitignore.`);
+  if (inside.length > 0 && code.length === 0) throw new SpikyError(`There is no JavaScript or TypeScript code in ${target}.`);
+  if (code.length === 0 && existsSync(join(root, target))) throw new SpikyError(`${target} is empty or ignored by the project's .gitignore.`);
   const hasTypes = existsSync(join(root, 'tsconfig.json'));
   const isNew = code.length === 0;
-  if (isNew && CODE.test(target)) throw new ScoutError(`There is no file ${target}. For something new, give a folder.`);
+  if (isNew && CODE.test(target)) throw new SpikyError(`There is no file ${target}. For something new, give a folder.`);
   const outside = files.filter((f) => isCode(f) && !isInside(f, target)).slice(0, MAX_FILES);
   const imports = isNew ? new Map<string, string[]>() : await importsInto(root, target, outside);
   const test = pkg.scripts?.test ?? '';

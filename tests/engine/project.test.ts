@@ -16,7 +16,7 @@ import { scrubbedEnv } from '../../src/engine/checks.js';
 import { DecisionPipeline } from '../../src/engine/pipeline.js';
 import { applyChanges, changesOf, saveTo } from '../../src/engine/project/apply.js';
 import { buildProjectCourse, lookAt } from '../../src/engine/project/course.js';
-import { decisionYaml, scoutPlan } from '../../src/engine/scout/plan.js';
+import { decisionYaml, spikyPlan } from '../../src/engine/spiky/plan.js';
 import { RunStore, type DecisionRecord } from '../../src/engine/store/run-store.js';
 import { MemoryLog } from '../fixtures/pipeline.js';
 
@@ -49,9 +49,9 @@ const put = async (root: string, file: string, content: string): Promise<void> =
   await writeFile(join(root, file), content);
 };
 
-/** Plays the scout and every contender. */
+/** Plays Spiky and every contender. */
 async function act(task: BuildTask): Promise<{ finalText?: string }> {
-  if (task.prompt.includes('You are the scout')) return { finalText: JSON.stringify(PLAN) };
+  if (task.prompt.includes('You are Spiky')) return { finalText: JSON.stringify(PLAN) };
   if (task.prompt.includes('You check that a competition is fair')) return { finalText: '{"unfair": []}' };
   if (task.prompt.includes('You are setting up a fair competition')) {
     await put(task.worktree, '.arena-course/contract.arena.ts', tests(8, 'seen'));
@@ -87,7 +87,7 @@ describe('a contest inside a real project', () => {
     const sandboxEnv = scrubbedEnv(process.env);
     const seen = await lookAt(realExec, workdir, shop, 'src\\search\\');
     expect(seen).toMatchObject({ target: 'src/search', entry: 'src/search/index.ts', usedBy: ['src/app.ts'], isNew: false, hasTests: true });
-    const plan = await scoutPlan(agent, { input: 'faster search', dir: join(root, 'scout'), survey: seen });
+    const plan = await spikyPlan(agent, { input: 'faster search', dir: join(root, 'spiky'), survey: seen });
     expect(plan.options.map((o) => o.name)).toEqual(['Current code', 'Filter', 'Cheat']);
     const course = await buildProjectCourse({ agent, git: new GitWorktrees(realExec), exec: realExec, sandboxEnv, workdir, logDir: join(root, 'log'), onStep: () => undefined }, 'shop-search', plan);
     expect(course.project).toMatchObject({ target: 'src/search', tests: true });

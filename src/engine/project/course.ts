@@ -1,8 +1,8 @@
 import type { ExecFn } from '../../adapters/process.js';
 import { runCheck, type CheckSpec } from '../checks.js';
 import { truncateFeedback } from '../prompt.js';
-import { BENCH_RUNNER, CourseBuilder, importsOf, reviewBench, type Course, type CourseDeps, type Track } from '../scout/course.js';
-import { scenarioName, ScoutError, type Plan } from '../scout/plan.js';
+import { BENCH_RUNNER, CourseBuilder, importsOf, reviewBench, type Course, type CourseDeps, type Track } from '../spiky/course.js';
+import { scenarioName, SpikyError, type Plan } from '../spiky/plan.js';
 import { CONTRACT, HOLDOUT, OWN_TESTS, quietEnv, typecheckOf } from './ground.js';
 import { snapshot } from './snapshot.js';
 import { survey, type Survey } from './survey.js';
@@ -92,9 +92,9 @@ export type ProjectDeps = Omit<CourseDeps, 'repoUrl' | 'repoDir'>;
 
 /** Photographs the project, then lays the course in a copy of it. */
 export async function buildProjectCourse(deps: ProjectDeps, id: string, plan: Plan): Promise<Course> {
-  if (!plan.project) throw new ScoutError('This plan has no project.');
+  if (!plan.project) throw new SpikyError('This plan has no project.');
   const shot = await snapshot(deps.exec, deps.workdir, plan.project.path);
-  if (shot.files.some((f) => f.startsWith(`${COURSE}/`))) throw new ScoutError(`The project already has a folder ${COURSE}. Rename it first.`);
+  if (shot.files.some((f) => f.startsWith(`${COURSE}/`))) throw new SpikyError(`The project already has a folder ${COURSE}. Rename it first.`);
   const s = await survey(plan.project.path, plan.project.target, shot.files);
   const env = quietEnv(deps.sandboxEnv);
   const health: Health = { types: false, tests: false };

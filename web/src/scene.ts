@@ -65,7 +65,7 @@ const booth = `<g class="who" tabindex="0" role="button" aria-label="Quality gat
 const who = (id: string, label: string, x: number, y: number, art: string, scale = 1): string =>
   `<g class="who ${id}" data-who="${id}" tabindex="0" role="button" aria-label="${escape(label)}" transform="translate(${x} ${y}) scale(${scale})">${art}</g>`;
 
-/** Where the scout stands while each part of the course is put up. */
+/** Where Spiky stands while each part of the course is put up. */
 const SETUP: Record<string, number> = { writing: 420, types: X.hurdles[0]!, tests: X.hurdles[1]!, hidden: X.hurdles[2]!, races: X.finish - 40, ready: X.finish + 60 };
 const SETUP_ORDER = Object.keys(SETUP);
 
@@ -104,7 +104,7 @@ export class Scene {
       <g class="board"><path d="M610 376V278M910 376V278" ${ol} stroke-width="11"/><path d="M566 214H954V296H566Z" fill="#fff" ${ol}/><text x="${PODIUM}" y="268" text-anchor="middle"></text></g>
       <g class="course lanes">${ys.map((y, i) => `<text class="chalk" x="24" y="${y + 34}" style="font-size:${Math.max(13, Math.min(24, 180 / run.contenders[i]!.name.length))}px">${escape(run.contenders[i]!.name)}</text>${bench(y, i, k)}${X.hurdles.map((x, h) => hurdle(x, y, h, i, k)).join('')}${arm(y, i, k)}`).join('')}</g>
       ${who('builder', 'Tirion, the builder', X.builder, ys[0]!, beaver, k)}
-      ${who('scout', 'Scout', SETUP.writing!, 446, fox)}
+      ${who('spiky', 'Spiky', SETUP.writing!, 446, fox)}
       <g class="podium"></g>
       ${run.contenders.map((c, i) => `<g class="who runner" data-runner="${i}" data-who="${i}" tabindex="0" role="button" aria-label="${escape(c.name)}">${runner(i, i + 1)}<g class="time"><path d="M-168 -78H-66V-40H-168Z" fill="#fff" ${ol} stroke-width="4"/><text x="-117" y="-51" text-anchor="middle"></text></g></g>`).join('')}
       <g class="confetti">${Array.from({ length: 34 }, (_, i) => `<path style="--x:${((i * 97) % 760) - 380}px;--r:${(i * 131) % 720}deg;animation-delay:${(i % 7) * 0.07}s" d="M${800 + ((i * 53) % 60)} 250h14v9h-14Z" fill="${COATS[i % 5]![0]}"/>`).join('')}</g>`;
@@ -120,11 +120,11 @@ export class Scene {
     if (run.verdict.kind !== before) this.showVerdict();
   }
 
-  /** Shows the scout putting up the course, before a run exists. */
+  /** Shows Spiky putting up the course, before a run exists. */
   setup(step: string | undefined): void {
     if (step === undefined) return this.svg.removeAttribute('data-setup');
     this.set(this.svg, 'data-setup', String(SETUP_ORDER.indexOf(step)));
-    this.pick('.scout').style.transform = `translate(${SETUP[step] ?? 420}px, 446px)`;
+    this.pick('.spiky').style.transform = `translate(${SETUP[step] ?? 420}px, 446px)`;
   }
 
   private showVerdict(): void {

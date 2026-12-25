@@ -67,9 +67,9 @@ model key, with a link to the page that creates it. The key is checked with the 
 
 1. The project is copied into a git repository of the arena's own. Your folder and its git history are only read. `.env`
    files, private keys, `.npmrc` and everything in `.gitignore` are left out of the copy.
-2. The Scout reads the part and proposes rules, options and races. You change what you like, then press Start.
+2. Spiky, the planning agent, reads the part and proposes rules, options and races. You change what you like, then press Start.
 3. Every option is built in its own copy, and **your present code races along**. An option may change only the chosen part and the
-   dependencies; anything else it touched is undone. It has to pass the Scout's tests, the hidden tests, your own `npm test`
+   dependencies; anything else it touched is undone. It has to pass Spiky's tests, the hidden tests, your own `npm test`
    and `tsc` (when those passed before), and Sonar's rules without a new issue.
 4. Click an option to see its exact changes, and put them in your project or save the result as a new folder. Files you edited in
    the meantime are never overwritten, and the old versions are kept.
@@ -83,7 +83,7 @@ SonarQube Cloud checks the contests in a GitHub repository. For a folder on your
 
 **No project?** Ask a general question in any form, or drop a file. The options are then built as small modules in the target repo.
 
-- The Scout plans without any tools, so pasted text cannot make it run or open anything.
+- Spiky plans without any tools, so pasted text cannot make it run or open anything.
 - For a general question it then writes the shared interface, the tests, the hidden tests and the workloads on a branch `arena/course/<id>` of the
   target repo. The engine checks them before any contender starts: types, a reference implementation that must pass, an empty
   one that must fail, timing in a measurable range, and a separate audit that rejects tests the rules do not decide.
@@ -206,7 +206,7 @@ options qualified on their first attempt, and the verdict was **too close to cal
   Model: Nemotron 3 Ultra via NVIDIA NIM.
 - **Kiro** (AI assistant) - planning, writing Tirion's prompts, reviewing and testing Tirion's output, repo/CI/SonarQube
   setup, the NIM proxy, and, because of the deadline, the adapters, engine, Omega runner, CLI, reports and most tests.
-- **Claude Code** (Anthropic) - after the overnight run: the fairness and verdict fixes, the arena screen, the Scout and their tests.
+- **Claude Code** (Anthropic) - after the overnight run: the fairness and verdict fixes, the arena screen, Spiky and their tests.
 
 The git history shows which commits came from which.
 

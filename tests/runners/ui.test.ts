@@ -10,7 +10,7 @@ import { configFromEnv } from '../../src/runners/arena.js';
 import { serveUi } from '../../src/runners/ui/server.js';
 import type { Outside } from '../../src/runners/ui/session.js';
 import { isOwnPage } from '../../src/runners/ui/static.js';
-import { saveDecision } from '../../src/engine/scout/course.js';
+import { saveDecision } from '../../src/engine/spiky/course.js';
 
 const plan = {
   question: 'Which CSV parser?', job: 'Parses CSV.', rules: ['a', 'b'],
@@ -64,13 +64,13 @@ async function app(over: Partial<Outside> = {}) {
 describe('arena ui', () => {
   it('goes from a question to a running engine', async () => {
     const a = await app();
-    expect(await a.post('/api/scout', { text: 'csv?' })).toMatchObject({ status: 200, body: { question: plan.question } });
+    expect(await a.post('/api/spiky', { text: 'csv?' })).toMatchObject({ status: 200, body: { question: plan.question } });
     expect((await a.post('/api/start', { plan, quick: true })).status).toBe(200);
     expect(await a.stage('running')).toMatchObject({ canStop: true });
     expect(a.launched[0]).toContain('csv-parser.spike.yaml');
     const home = (await (await fetch(`${a.url}/api/home`)).json()) as { decisions: { id: string }[] };
     expect(home.decisions.map((d) => d.id)).toEqual(['csv-parser']);
-    expect((await a.post('/api/scout', { text: 'another' })).status).toBe(409);
+    expect((await a.post('/api/spiky', { text: 'another' })).status).toBe(409);
   });
 
   it('says why a run or a course failed and is ready again', async () => {

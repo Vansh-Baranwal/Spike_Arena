@@ -49,8 +49,8 @@ export function describe(run: RunData, id: string): string {
       return `<h2>Judge</h2>${Object.keys(run.contenders.find((c) => c.qualified)?.laps ?? {}).map((s) => `<h3>${escape(words(s))}</h3>${bars(run, (c) => c.laps[s], ms)}`).join('')}`;
     case 'historian':
       return `<h2>Historian</h2><p class="verdict">${escape(words(run.verdict.kind.toLowerCase()))}${run.verdict.pick ? `: ${escape(run.verdict.pick)}` : ''}</p><p>${new Date(run.finishedAt).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>`;
-    case 'scout':
-      return '<h2>Scout</h2><p>Turns the question into rules, tests and races.</p>';
+    case 'spiky':
+      return '<h2>Spiky</h2><p>Turns the question into rules, tests and races.</p>';
     default: {
       const i = Number(id);
       const c = run.contenders[i]!;

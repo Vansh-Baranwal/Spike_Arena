@@ -17,7 +17,7 @@ const area = (cls: string, value: string, label: string, rows: number): string =
 const spot = (cls: string, x: number, y: number, scale: number, art: string): string => `<g class="${cls}" transform="translate(${x} ${y}) scale(${scale})">${art}</g>`;
 
 const crew = `<svg class="meadow" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${backdrop(0)}
-  ${spot('referee', 1335, 640, 1, heron)}${spot('judge', 1500, 700, 1, tortoise)}${spot('builder', 1240, 735, 1.15, beaver)}${spot('scout', 250, 745, 2.3, fox)}</svg>`;
+  ${spot('referee', 1335, 640, 1, heron)}${spot('judge', 1500, 700, 1, tortoise)}${spot('builder', 1240, 735, 1.15, beaver)}${spot('spiky', 250, 745, 2.3, fox)}</svg>`;
 
 /** The first screen: ask, look over the plan, start. */
 export class Home {
@@ -73,7 +73,7 @@ export class Home {
         <textarea id="ask" rows="${this.general ? 4 : 3}" placeholder="${this.general ? 'Papaparse, csv-parse, or write our own?' : 'Search is slow. Fuse.js, MiniSearch, or fix ours?'}">${escape(sessionStorage.getItem(DRAFT) ?? '')}</textarea>
         ${this.general || !this.model ? '' : `<p class="reads">${escape(this.model)} reads that part of your code.</p>`}
         <p class="error" role="alert">${escape(error)}</p>
-        <div class="send"><button class="big">Send the scout</button><button type="button" class="plain" data-general>${this.general ? 'Use my project' : 'No project?'}</button></div>
+        <div class="send"><button class="big">Send Spiky</button><button type="button" class="plain" data-general>${this.general ? 'Use my project' : 'No project?'}</button></div>
       </form>
       <div class="tickets">
         ${home.decisions.length ? `<h2>Ready to race</h2><div class="strip">${home.decisions.map((d) => ticket(`data-decision="${escape(d.id)}" data-project="${escape(d.project ?? '')}" title="${escape(d.question)}"`, words(d.id.replace(/-/g, ' ')), heads(d.options))).join('')}</div>` : ''}
@@ -109,13 +109,13 @@ export class Home {
     if (project) localStorage.setItem(PLACE, JSON.stringify(project));
     this.busy(true);
     const button = this.root.querySelector('.big')!;
-    button.textContent = 'Scouting';
+    button.textContent = 'Planning';
     try {
-      this.plan = await api.scout(text, project);
+      this.plan = await api.spiky(text, project);
       this.showPlan();
     } catch (err) {
       this.complain(err);
-      button.textContent = 'Send the scout';
+      button.textContent = 'Send Spiky';
     } finally {
       this.busy(false);
     }

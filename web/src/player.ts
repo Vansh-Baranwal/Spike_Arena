@@ -82,7 +82,7 @@ export class Player {
     this.jump(this.t);
   }
 
-  /** The course before the run: contenders wait while the scout sets up. */
+  /** The course before the run: contenders wait while Spiky sets up. */
   prepare(run: RunData, step: string): void {
     if (this.run !== undefined && this.run.runId === run.runId) return this.scene.setup(step);
     this.show(run, { at: 0 });

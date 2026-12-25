@@ -7,9 +7,9 @@ import type { CodingAgent } from '../../adapters/coding-agent/types.js';
 import { GitWorktrees } from '../../adapters/git/worktrees.js';
 import { realExec, realFetch } from '../../adapters/process.js';
 import { scrubbedEnv } from '../../engine/checks.js';
-import { CourseBuilder, saveDecision } from '../../engine/scout/course.js';
+import { CourseBuilder, saveDecision } from '../../engine/spiky/course.js';
 import { buildProjectCourse, lookAt } from '../../engine/project/course.js';
-import { pinPackages } from '../../engine/scout/plan.js';
+import { pinPackages } from '../../engine/spiky/plan.js';
 import type { ArenaConfig } from '../arena.js';
 import { AccountBook } from './account.js';
 import { ArenaSession, BusyError, courseIds, launchCli, type Outside, type Session } from './session.js';
@@ -28,7 +28,7 @@ export function realOutside(cfg: ArenaConfig): Outside {
     agent,
     look: (path, target) => lookAt(realExec, cfg.workdir, path, target),
     buildCourse: (id, plan, onStep) => {
-      const logDir = join(cfg.stateRoot, 'scout', id);
+      const logDir = join(cfg.stateRoot, 'spiky', id);
       if (plan.project) return buildProjectCourse({ agent, git, exec: realExec, sandboxEnv, workdir: cfg.workdir, logDir, onStep }, id, plan);
       if (!repoUrl) throw new Error('TARGET_REPO_URL is missing in .env.');
       return new CourseBuilder({ agent, git, exec: realExec, sandboxEnv, workdir: cfg.workdir, logDir, repoUrl, repoDir, onStep }).build(id, plan);
@@ -71,7 +71,7 @@ const ROUTES: Record<string, Handler> = {
     await s.save(text(body.run), text(body.decision), text(body.option), text(body.folder));
     return { ok: true };
   },
-  'POST /api/scout': (s, _url, body) => s.scout(text(body.text), text(body.path) ? { path: text(body.path), target: text(body.target) } : undefined),
+  'POST /api/spiky': (s, _url, body) => s.spiky(text(body.text), text(body.path) ? { path: text(body.path), target: text(body.target) } : undefined),
   'POST /api/start': async (s, _url, body) => {
     const quick = body.quick === true;
     if (body.plan) s.startPlan(body.plan, quick);

@@ -8,7 +8,7 @@ import type { ExecFn } from '../../adapters/process.js';
 import { BUILD_CHECKS, HOLDOUT_CHECK, runCheck, type CheckSpec } from '../checks.js';
 import { truncateFeedback } from '../prompt.js';
 import { blankImpl, installDependencies } from '../workspace.js';
-import { askAgent, scenarioName, ScoutError, type Plan } from './plan.js';
+import { askAgent, scenarioName, SpikyError, type Plan } from './plan.js';
 
 /** Steps the screen shows while the course is being set up. */
 export type CourseStep = 'writing' | 'types' | 'tests' | 'hidden' | 'races' | 'ready';
@@ -33,24 +33,24 @@ export interface Course {
   project?: { origin: string; path: string; target: string; entry: string; types: boolean; tests: boolean };
 }
 
-/** What a kind of course looks like: which files the scout writes, how they are checked and how they run. */
+/** What a kind of course looks like: which files Spiky writes, how they are checked and how they run. */
 export interface Track {
   files: Record<string, string>;
-  /** Written by the engine, so the scout cannot get them wrong. */
+  /** Written by the engine, so Spiky cannot get them wrong. */
   engineFiles: Record<string, string>;
   /** Emptied for a moment to see whether the tests notice. */
   impl: string;
   blank: string;
   prompt(feedback?: string): string;
   review(files: Record<string, string>): string | undefined;
-  /** Small repairs the engine makes itself instead of sending the scout back. */
+  /** Small repairs the engine makes itself instead of sending Spiky back. */
   tidy?(files: Record<string, string>): Record<string, string>;
   typecheck?: CheckSpec;
   contract: CheckSpec;
   holdout: CheckSpec;
   /** Arguments of node for one workload. */
   race(scenario: string): string[];
-  /** Runs once after the install, before the scout writes anything. */
+  /** Runs once after the install, before Spiky writes anything. */
   prepare?(dir: string): Promise<void>;
 }
 
@@ -72,7 +72,7 @@ export const courseFiles = (id: string): SampleFiles => ({
   bench: `bench/${id}.ts`,
 });
 
-/** Timing is the engine's job: the scout only describes the workloads, it never holds the stopwatch. */
+/** Timing is the engine's job: Spiky only describes the workloads, it never holds the stopwatch. */
 export const BENCH_RUNNER = `// Written by Spike Arena. Times one workload of one module and prints one JSON line.
 const option = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(\`--\${name}\`);
@@ -192,7 +192,7 @@ export function agreed(answers: readonly Unfair[][], votes: number): Unfair[] {
   return [...byTitle].filter(([title]) => answers.filter((a) => a.some((u) => u.test.trim() === title)).length >= votes).map(([, u]) => u);
 }
 
-/** Switches the named tests off. Rewriting them would only give the scout a new chance to invent rules. */
+/** Switches the named tests off. Rewriting them would only give Spiky a new chance to invent rules. */
 export function skipTests(source: string, titles: readonly string[]): string {
   const wanted = new Set(titles.map((t) => t.trim()));
   return source.replace(/\b(it|test)(\s*\(\s*)(['"`])((?:\\.|(?!\3).)*)\3/g, (whole, fn: string, open: string, quote: string, title: string) =>
@@ -263,7 +263,7 @@ export class CourseBuilder {
     await git.createWorktree(repoDir, 'main', branch, dir);
     await this.writeEngineFiles(track, dir);
     const installed = await installDependencies(this.deps.exec, dir, [], this.deps.sandboxEnv);
-    if (!installed.ok) throw new ScoutError(`npm install failed: ${installed.output.slice(-300)}`);
+    if (!installed.ok) throw new SpikyError(`npm install failed: ${installed.output.slice(-300)}`);
     await track.prepare?.(dir);
 
     let feedback: string | undefined;
@@ -274,7 +274,7 @@ export class CourseBuilder {
       if (!feedback) return this.publish(id, plan, dir, branch, attempt);
       if (res.error) feedback = `${feedback}\n(${res.error})`;
     }
-    throw new ScoutError(`The scout could not set up a fair course in ${MAX_ATTEMPTS} tries. Last problem: ${feedback?.split('\n')[0] ?? 'unknown'}`);
+    throw new SpikyError(`Spiky could not set up a fair course in ${MAX_ATTEMPTS} tries. Last problem: ${feedback?.split('\n')[0] ?? 'unknown'}`);
   }
 
   private async writeEngineFiles(track: Track, dir: string): Promise<void> {
@@ -289,7 +289,7 @@ export class CourseBuilder {
     return Object.fromEntries(await Promise.all(entries));
   }
 
-  /** Everything the arena relies on, checked by the engine and not taken from the scout's word. */
+  /** Everything the arena relies on, checked by the engine and not taken from Spiky's word. */
   private async prove(track: Track, plan: Plan, dir: string, attempt: number): Promise<string | undefined> {
     const written = await this.read(track, dir);
     const files = track.tidy?.(written) ?? written;
@@ -316,7 +316,7 @@ export class CourseBuilder {
     return this.races(track, plan, dir);
   }
 
-  /** Whatever else the scout touched goes back to how the engine left it. */
+  /** Whatever else Spiky touched goes back to how the engine left it. */
   private async undoOthers(track: Track, dir: string): Promise<void> {
     await this.deps.git.restorePaths(dir, 'main', ['.']);
     const keep = Object.values(track.files).flatMap((f) => ['-e', `/${f}`]);
@@ -332,7 +332,7 @@ export class CourseBuilder {
     return n < min ? `${filter} has only ${n} tests; at least ${min} are needed.` : undefined;
   }
 
-  /** Audits the tests and switches the unfair ones off. Too few left means the scout has to write more. */
+  /** Audits the tests and switches the unfair ones off. Too few left means Spiky has to write more. */
   private async dropUnfair(track: Track, plan: Plan, dir: string, attempt: number): Promise<string | undefined> {
     const f = track.files;
     const files = await this.read(track, dir);
@@ -356,7 +356,7 @@ export class CourseBuilder {
       return res.exitCode === 0 ? parseAudit(res.finalText) : undefined;
     };
     const answers = (await Promise.all(Array.from({ length: READERS.ask }, read))).filter((a) => a !== undefined);
-    if (answers.length < READERS.agree) throw new ScoutError('The tests could not be checked for fairness, because the model did not answer. Try again.');
+    if (answers.length < READERS.agree) throw new SpikyError('The tests could not be checked for fairness, because the model did not answer. Try again.');
     return agreed(answers, READERS.agree);
   }
 
@@ -390,9 +390,9 @@ export class CourseBuilder {
   }
 }
 
-/** Saves a decision file under decisions/scouted/, where night mode does not pick it up by itself. */
+/** Saves a decision file under decisions/spiky/, where night mode does not pick it up by itself. */
 export async function saveDecision(root: string, id: string, yaml: string): Promise<string> {
-  const file = join(root, 'decisions', 'scouted', `${id}.spike.yaml`);
+  const file = join(root, 'decisions', 'spiky', `${id}.spike.yaml`);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, yaml, 'utf8');
   return file;

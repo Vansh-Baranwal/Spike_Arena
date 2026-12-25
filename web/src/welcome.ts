@@ -9,7 +9,7 @@ type Step = (typeof STEPS)[number];
 
 const spot = (cls: string, x: number, y: number, scale: number, art: string): string => `<g class="${cls}" transform="translate(${x} ${y}) scale(${scale})">${art}</g>`;
 const scenery = `<svg class="meadow" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${backdrop(0)}
-  ${spot('referee', 1390, 690, 1.25, heron)}${spot('scout', 190, 770, 2, fox)}${spot('', 1180, 800, 1, runner(1, 2))}${spot('', 420, 800, 1, runner(2, 3))}</svg>`;
+  ${spot('referee', 1390, 690, 1.25, heron)}${spot('spiky', 190, 770, 2, fox)}${spot('', 1180, 800, 1, runner(1, 2))}${spot('', 420, 800, 1, runner(2, 3))}</svg>`;
 
 const G = `<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>`;
 const STAR = 'M50 4l14 30 33 4-24 23 6 33-29-16-29 16 6-33L3 38l33-4z';

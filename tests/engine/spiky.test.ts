@@ -7,8 +7,8 @@ import { parseDecision } from '../../src/core/schema/decision.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { BuildTask } from '../../src/adapters/coding-agent/types.js';
-import { BENCH_RUNNER, CourseBuilder, courseFiles, coursePrompt, parseAudit, reviewFiles, skipTests } from '../../src/engine/scout/course.js';
-import { criteriaOf, decisionId, decisionYaml, parsePlan, parseReply, pinPackages, planPrompt, scoutPlan, slug, type Plan } from '../../src/engine/scout/plan.js';
+import { BENCH_RUNNER, CourseBuilder, courseFiles, coursePrompt, parseAudit, reviewFiles, skipTests } from '../../src/engine/spiky/course.js';
+import { criteriaOf, decisionId, decisionYaml, parsePlan, parseReply, pinPackages, planPrompt, spikyPlan, slug, type Plan } from '../../src/engine/spiky/plan.js';
 import { fakeExec } from '../fixtures/fakes.js';
 import { FakeWorkspace } from '../fixtures/pipeline.js';
 
@@ -23,9 +23,9 @@ const plan: Plan = {
   races: [{ name: 'Large file', what: '2,000 rows' }],
   cares: { speed: 40, size: 30, memory: 10, simplicity: 10, cleanliness: 10 },
 };
-const dir = (): Promise<string> => mkdtemp(join(tmpdir(), 'arena-scout-test-'));
+const dir = (): Promise<string> => mkdtemp(join(tmpdir(), 'arena-spiky-test-'));
 
-describe('reading the scout', () => {
+describe('reading Spiky', () => {
   it('finds the plan inside prose and code fences', () => {
     expect(parseReply(`Here you go:\n\`\`\`json\n${JSON.stringify(plan)}\n\`\`\``)).toEqual(plan);
     expect(() => parseReply('sorry')).toThrow('did not come back with a plan');
@@ -46,18 +46,18 @@ describe('reading the scout', () => {
 
   it('gives the text to an agent that can only answer', async () => {
     const agent = new FakeCodingAgent(() => ({ finalText: JSON.stringify(plan) }));
-    expect(await scoutPlan(agent, { input: 'csv?', dir: await dir() })).toEqual(plan);
+    expect(await spikyPlan(agent, { input: 'csv?', dir: await dir() })).toEqual(plan);
     expect(agent.calls[0]).toMatchObject({ answerOnly: true });
     expect(planPrompt('x'.repeat(50_000)).length).toBeLessThan(16_000);
   });
 
   it('tries once more after a stall, but not when the question cannot be tested', async () => {
     const stalls = new FakeCodingAgent((_t, i) => (i === 0 ? { exitCode: 143, timedOut: true } : { finalText: JSON.stringify(plan) }));
-    await expect(scoutPlan(stalls, { input: 'csv?', dir: await dir() })).resolves.toEqual(plan);
+    await expect(spikyPlan(stalls, { input: 'csv?', dir: await dir() })).resolves.toEqual(plan);
     const refuses = new FakeCodingAgent(() => ({ finalText: '{"problem":"A database needs a server."}' }));
-    await expect(scoutPlan(refuses, { input: 'pg?', dir: await dir() })).rejects.toThrow('needs a server');
+    await expect(spikyPlan(refuses, { input: 'pg?', dir: await dir() })).rejects.toThrow('needs a server');
     expect(refuses.callCount).toBe(1);
-    await expect(scoutPlan(refuses, { input: '  ', dir: await dir() })).rejects.toThrow('Write what');
+    await expect(spikyPlan(refuses, { input: '  ', dir: await dir() })).rejects.toThrow('Write what');
   });
 });
 
@@ -119,7 +119,7 @@ describe('reviewing the course', () => {
     expect(reviewFiles('csv', { ...good, bench: `${good.bench}\nMath.random()` })).toContain('random() only');
   });
 
-  it('tells the scout the rules, and only the engine times', () => {
+  it('tells Spiky the rules, and only the engine times', () => {
     const prompt = coursePrompt('csv', plan, 'too few tests');
     expect(prompt).toContain('large_file: 2,000 rows');
     expect(prompt).toContain('too few tests');
@@ -136,7 +136,7 @@ describe('building the course', () => {
     bench: "import { parse } from '../src/csv/index.js';\nexport const scenarios = {};",
   };
 
-  /** A scout that writes good files, and auditors that answer from a script. */
+  /** A planner that writes good files, and auditors that answer from a script. */
   async function builder(audits: string[], over: { blankPasses?: boolean; runMs?: number } = {}) {
     const root = await dir();
     const git = new FakeWorkspace();
@@ -186,7 +186,7 @@ describe('building the course', () => {
     expect(await readFile(join(b.root, 'course/csv/tests/csv/contract.test.ts'), 'utf8')).toContain("it.skip('trailing newline'");
   });
 
-  it('goes back to the scout when the auditors name no real test', async () => {
+  it('goes back to Spiky when the auditors name no real test', async () => {
     const vague = '{"unfair":[{"test":"the third one","why":"open"}]}';
     const b = await builder([vague, vague, vague]);
     await b.course.build('csv', plan);
@@ -214,7 +214,7 @@ describe('building the course', () => {
     const refuses = new FakeCodingAgent(() => ({ exitCode: 1, error: 'provider request failed: RESOURCE_EXHAUSTED' }));
     const course = new CourseBuilder({ agent: refuses, git: b.git, exec: fakeExec(), sandboxEnv: {}, workdir: b.root, logDir: b.root, repoUrl: 'u', repoDir: b.root, onStep: () => undefined });
     await expect(course.build('csv', plan)).rejects.toThrow('daily quota');
-    await expect(scoutPlan(refuses, { input: 'csv?', dir: await dir() })).rejects.toThrow('daily quota');
+    await expect(spikyPlan(refuses, { input: 'csv?', dir: await dir() })).rejects.toThrow('daily quota');
     expect(refuses.callCount).toBe(2);
   });
 

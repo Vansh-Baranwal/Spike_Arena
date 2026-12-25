@@ -5,8 +5,8 @@ import { basename, join } from 'node:path';
 import { killTree, realExec } from '../../adapters/process.js';
 import type { RunData } from '../../core/report/replay.js';
 import { decisionEvents, liveReplay, loadFinished } from '../../engine/replay.js';
-import type { Course, CourseStep } from '../../engine/scout/course.js';
-import { decisionId, decisionYaml, parsePlan, scoutPlan, type Plan } from '../../engine/scout/plan.js';
+import type { Course, CourseStep } from '../../engine/spiky/course.js';
+import { decisionId, decisionYaml, parsePlan, spikyPlan, type Plan } from '../../engine/spiky/plan.js';
 import type { Survey } from '../../engine/project/survey.js';
 import { applyChanges, changesOf, saveTo, type Applied, type Change } from '../../engine/project/apply.js';
 import type { Decision } from '../../core/schema/decision.js';
@@ -35,7 +35,7 @@ export interface RunCard {
 /** What the screen shows right now. */
 export type Session =
   | { stage: 'idle'; error?: string }
-  | { stage: 'scouting' }
+  | { stage: 'planning' }
   | { stage: 'course'; step: CourseStep; attempt: number; plan: Plan }
   | { stage: 'running'; run?: RunData; canStop: boolean }
   | { stage: 'done'; run: RunData };
@@ -97,7 +97,7 @@ export class ArenaSession {
   }
 
   async decisions(): Promise<DecisionCard[]> {
-    const dirs = [join(this.cfg.root, 'decisions'), join(this.cfg.root, 'decisions', 'scouted')];
+    const dirs = [join(this.cfg.root, 'decisions'), join(this.cfg.root, 'decisions', 'spiky')];
     const files = (await Promise.all(dirs.map((d) => decisionFilesIn(d).catch(() => [])))).flat();
     const cards = await Promise.all(
       files.map(async (file) => {
@@ -112,7 +112,7 @@ export class ArenaSession {
     const card = (await this.decisions()).find((d) => d.id === id);
     if (!card) throw new Error(`There is no decision called "${id}".`);
     const top = join(this.cfg.root, 'decisions');
-    return (await readdir(top)).includes(card.file) ? join(top, card.file) : join(top, 'scouted', card.file);
+    return (await readdir(top)).includes(card.file) ? join(top, card.file) : join(top, 'spiky', card.file);
   }
 
   async runs(): Promise<RunCard[]> {
@@ -134,13 +134,13 @@ export class ArenaSession {
   }
 
   /** Free text in, editable plan out. Nothing is built yet. */
-  async scout(input: string, project?: { path: string; target: string }): Promise<Plan> {
+  async spiky(input: string, project?: { path: string; target: string }): Promise<Plan> {
     this.assertFree();
-    this.set({ stage: 'scouting' });
-    const dir = await mkdtemp(join(tmpdir(), 'arena-scout-'));
+    this.set({ stage: 'planning' });
+    const dir = await mkdtemp(join(tmpdir(), 'arena-spiky-'));
     try {
       const survey = project ? await this.outside.look(project.path, project.target) : undefined;
-      const plan = await scoutPlan(this.outside.agent, { input, dir, ...(survey ? { survey } : {}) });
+      const plan = await spikyPlan(this.outside.agent, { input, dir, ...(survey ? { survey } : {}) });
       this.set({ stage: 'idle' });
       return plan;
     } catch (err) {
@@ -216,7 +216,7 @@ export class ArenaSession {
 
   /** Called every second: reads the run's files and reports what is new. */
   async refresh(): Promise<void> {
-    const busyHere = this.now.stage === 'scouting' || this.now.stage === 'course';
+    const busyHere = this.now.stage === 'planning' || this.now.stage === 'course';
     if (busyHere) return;
     const runId = await this.current();
     if (runId) this.runId = runId;
